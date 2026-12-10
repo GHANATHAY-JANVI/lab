@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AI Finance Automation | Setup Guide</title>
+<style>
+:root{--ink:#14232b;--muted:#5c6b73;--paper:#f5f7f4;--card:#fff;--line:#dce5df;--green:#087f5b;--green2:#d9f5e8;--blue:#2360a5;--blue2:#eaf2ff;--amber:#9a5b00;--amber2:#fff2d5;--red:#a83232;--shadow:0 14px 35px rgba(15,45,35,.08)}
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.62 system-ui,-apple-system,"Segoe UI",sans-serif}a{color:#126c56;text-underline-offset:3px}a:hover{color:#074d3d}.hero{background:linear-gradient(118deg,#0c4435,#126e56 64%,#39896c);color:#fff;padding:46px max(24px,calc((100vw - 1220px)/2)) 38px}.eyebrow{text-transform:uppercase;letter-spacing:.14em;font-size:.74rem;font-weight:800;color:#bdebd6}.hero h1{font-size:clamp(2rem,4vw,3.15rem);line-height:1.08;margin:12px 0}.hero p{max-width:850px;color:#e3f4eb;margin:0;font-size:1.06rem}.hero .badges{display:flex;flex-wrap:wrap;gap:9px;margin-top:22px}.badge{border:1px solid #ffffff55;background:#ffffff15;border-radius:999px;padding:5px 11px;font-size:.82rem}.layout{max-width:1260px;margin:26px auto;display:grid;grid-template-columns:245px minmax(0,1fr);gap:24px;padding:0 18px}.toc{position:sticky;top:18px;align-self:start;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:17px;box-shadow:var(--shadow)}.toc strong{display:block;margin:0 0 10px}.toc a{display:block;padding:6px 8px;border-radius:8px;text-decoration:none;color:var(--muted);font-size:.91rem}.toc a:hover{background:#eef7f1;color:var(--green)}.progress-wrap{height:7px;background:#e8eee9;border-radius:8px;margin:14px 2px 7px;overflow:hidden}.progress{height:100%;width:0;background:var(--green);transition:width .2s}.small{font-size:.82rem;color:var(--muted)}main{min-width:0}.section{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:25px 28px;margin-bottom:20px;box-shadow:var(--shadow);scroll-margin-top:18px}.section h2{font-size:1.42rem;margin:0 0 10px;display:flex;align-items:center;gap:10px}.section h3{font-size:1.05rem;margin:22px 0 8px}.section p:first-of-type{margin-top:6px}.step{display:grid;grid-template-columns:32px 1fr;gap:13px;margin:16px 0}.num{width:30px;height:30px;border-radius:50%;background:var(--green2);color:var(--green);font-weight:800;display:grid;place-items:center}.callout{padding:13px 15px;border-radius:11px;margin:14px 0;border-left:4px solid var(--blue);background:var(--blue2)}.callout.warn{border-color:#d89419;background:var(--amber2)}.callout.danger{border-color:#d24d4d;background:#fff0f0}.callout.good{border-color:var(--green);background:#edfaf3}.codebox{position:relative;background:#101b20;border-radius:11px;margin:12px 0 16px;padding:15px 48px 15px 16px;color:#e8f4ef;overflow:auto}.codebox pre{margin:0;font:13px/1.55 ui-monospace,SFMono-Regular,Consolas,monospace;white-space:pre}.copy{position:absolute;right:9px;top:9px;border:1px solid #557068;background:#233831;color:#fff;border-radius:7px;padding:5px 8px;cursor:pointer;font-size:.78rem}.copy:hover{background:#315246}.pill{display:inline-block;background:#eef2ef;border:1px solid var(--line);border-radius:6px;padding:1px 7px;font: .88em ui-monospace,monospace}.tablewrap{overflow-x:auto}table{width:100%;border-collapse:collapse;margin:12px 0;font-size:.92rem}th,td{text-align:left;padding:10px;border-bottom:1px solid var(--line);vertical-align:top}th{background:#f1f6f2}ol,ul{padding-left:22px}li{margin:5px 0}.checklist{list-style:none;padding:0}.checklist li{display:flex;gap:10px;align-items:flex-start;margin:9px 0}.checklist input{margin-top:6px;accent-color:var(--green)}.checklist label{cursor:pointer}.tag{font-size:.74rem;font-weight:700;color:#315f49;background:#e7f5eb;padding:3px 8px;border-radius:999px}.foot{max-width:1220px;margin:0 auto 30px;padding:0 20px;color:var(--muted);font-size:.85rem}.links{display:flex;flex-wrap:wrap;gap:10px}.links a{padding:8px 11px;background:#eef7f1;border-radius:8px;text-decoration:none;font-size:.9rem}.links a:hover{background:#ddf0e4}.mobile-toc{display:none}
+@media(max-width:850px){.layout{grid-template-columns:1fr}.toc{position:static}.toc nav{columns:2}.hero{padding:32px 22px}.section{padding:20px}.mobile-toc{display:block}}
+@media print{body{background:#fff}.hero{background:#fff;color:#111;padding:15px 0}.hero p,.eyebrow{color:#333}.layout{display:block;max-width:none;margin:0;padding:0}.toc,.copy,.progress-wrap{display:none}.section{box-shadow:none;break-inside:avoid;border:1px solid #bbb}.codebox{color:#111;background:#f2f2f2;border:1px solid #bbb}.codebox pre{color:#111}a{color:#111;text-decoration:underline}}
+</style>
+</head>
+<body>
+<header class="hero">
+  <div class="eyebrow">Project onboarding · Windows + Render + n8n</div>
+  <h1>AI Finance Automation<br>Complete Setup Guide</h1>
+  <p>A practical, copy-ready walkthrough for the Streamlit invoice app: Gemini key, local setup, approvals and exports, optional authenticated n8n automation, and Render deployment.</p>
+  <div class="badges"><span class="badge">Project: AI_Invoice_Processing</span><span class="badge">Branch: main</span><span class="badge">Gemini model default: gemini-4-hydrogen</span><span class="badge">Use synthetic invoices only</span></div>
+</header>
+<div class="layout">
+<aside class="toc">
+  <strong>On this page</strong>
+  <nav>
+    <a href="#overview">1. What is included</a>
+    <a href="#accounts">2. Accounts and keys</a>
+    <a href="#n8n">3. Run n8n and get webhook credentials</a>
+    <a href="#local">4. Run Streamlit locally</a>
+    <a href="#use-app">5. Use the app</a>
+    <a href="#github">6. GitHub updates</a>
+    <a href="#render">7. Render deployment</a>
+    <a href="#verify">8. End-to-end checklist</a>
+    <a href="#troubleshoot">9. Troubleshooting</a>
+    <a href="#security">10. Privacy and limits</a>
+  </nav>
+  <div class="progress-wrap"><div class="progress" id="progress"></div></div>
+  <div class="small"><span id="done">0</span> setup checks complete</div>
+  <p class="small">Tip: use Print / Save as PDF for a handout.</p>
+</aside>
+<main>
+<section class="section" id="overview">
+  <h2>1. What is included</h2>
+  <p>This is a setup guide for the code already in your GitHub repository and local project folder.</p>
+  <div class="tablewrap"><table><thead><tr><th>Area</th><th>What the app does</th></tr></thead><tbody>
+    <tr><td>Document AI</td><td>Reads text PDFs locally; sends scanned PDFs and PNG/JPEG invoice images to Gemini for visual extraction/OCR-style reading.</td></tr>
+    <tr><td>Finance operations</td><td>Validation, duplicate detection, GSTIN format warning, approval queue, manual paid/unpaid status, overdue dashboard.</td></tr>
+    <tr><td>Automation</td><td>Optional n8n webhook events for invoice creation, approval/payment updates, and deletion; failed deliveries can be retried.</td></tr>
+    <tr><td>Reports</td><td>Download invoice and summary sheets as Excel or CSV.</td></tr>
+    <tr><td>Storage</td><td>SQLite locally; PostgreSQL on Render when <code>DATABASE_URL</code> is configured.</td></tr>
+  </tbody></table></div>
+  <div class="callout warn"><b>This is a workshop/demo app.</b> Use synthetic invoices. It has one shared app password, not verified per-user roles. GSTIN checking is format-only. Approval decisions are manual; the app never initiates payments.</div>
+  <p><b>Current project folder:</b> <code>C:\Users\PrasadThipparthi\Documents\AI_Invoice_Processing</code><br><b>GitHub:</b> <a href="https://github.com/prasadt26/AI_Invoice_Processing" target="_blank" rel="noreferrer">prasadt26/AI_Invoice_Processing</a> (branch <code>main</code>).</p>
+  <ul class="checklist"><li><input type="checkbox" id="c1"><label for="c1">I have the project folder or downloaded the refreshed project ZIP.</label></li><li><input type="checkbox" id="c2"><label for="c2">I understand only synthetic/demo data should be used.</label></li></ul>
+</section>
+
+<section class="section" id="accounts">
+  <h2>2. Accounts and API keys</h2>
+  <div class="step"><div class="num">1</div><div><b>Gemini API key</b><p>Open Google AI Studio, sign in, choose <b>API keys</b>, then create/copy a key for a Google Cloud project. Keep the key private; do not put it in GitHub, HTML, screenshots, or chat messages.</p><div class="links"><a href="https://ai.google.dev/gemini-api/docs/get-started" target="_blank" rel="noreferrer">Gemini API: getting started and API key</a><a href="https://ai.google.dev/gemini-api/docs/document-processing" target="_blank" rel="noreferrer">Gemini PDF/document processing</a><a href="https://ai.google.dev/gemini-api/docs/pricing" target="_blank" rel="noreferrer">Gemini pricing and usage</a></div></div></div>
+  <div class="step"><div class="num">2</div><div><b>n8n account or instance (optional)</b><p>For a workshop, n8n Cloud is the simplest. Self-hosting is a separate service and needs durable workflow storage and a protected encryption key. The Streamlit app does not contain or start n8n.</p><div class="links"><a href="https://docs.n8n.io/" target="_blank" rel="noreferrer">n8n documentation</a><a href="https://render.com/docs/deploy-n8n" target="_blank" rel="noreferrer">Render's n8n deployment guide</a></div></div></div>
+  <div class="step"><div class="num">3</div><div><b>Render account (optional)</b><p>The GitHub repository is already connected locally and pushed. Render hosting is a separate setup; you will connect the repository in Render and add environment variables there.</p><div class="links"><a href="https://render.com/docs/web-services" target="_blank" rel="noreferrer">Render Web Services</a><a href="https://render.com/docs/postgresql-creating-connecting" target="_blank" rel="noreferrer">Render PostgreSQL connection guide</a></div></div></div>
+</section>
+<section class="section" id="n8n">
+  <h2>3. Run n8n from this project</h2>
+  <p>A small <code>compose.n8n.yml</code> file is included. It starts a separate n8n container on your computer and stores workflows/credentials in a persistent Docker volume. Docker Desktop must be installed and running. The n8n editor is bound to your local machine only.</p>
+  <div class="callout"><b>Two different secrets:</b> <code>N8N_ENCRYPTION_KEY</code> protects n8n's stored credentials. <code>N8N_WEBHOOK_TOKEN</code> is the shared secret used by this app to authenticate webhook requests. Generate two different values; do not use the same key for both.</div>
+  <h3>3A. Prepare the local environment</h3>
+  <p>Open PowerShell in the project folder. If you already have a <code>.env</code>, keep it; do <b>not</b> overwrite it with the example because it may contain your API key/password. Add the two secrets described below to your existing <code>.env</code>.</p>
+  <div class="codebox"><button class="copy" type="button" onclick="copyCode(this)">Copy</button><pre>cd &quot;C:\Users\PrasadThipparthi\Documents\AI_Invoice_Processing&quot;
+# Generate a stable key for n8n's credential encryption:
+python -c &quot;import secrets; print(secrets.token_hex(32))&quot;
+# Generate a different shared webhook token:
+python -c &quot;import secrets; print(secrets.token_urlsafe(32))&quot;
+notepad .env</pre></div>
+  <p>Paste the first generated value into <code>N8N_ENCRYPTION_KEY=</code>. Paste the second into <code>N8N_WEBHOOK_TOKEN=</code>. Save <code>.env</code>. Keep the encryption key stable: changing it later can make n8n unable to decrypt credentials already stored in its volume.</p>
+  <h3>3B. Start / stop the local n8n container</h3>
+  <p>Confirm Docker Desktop is running and Docker Compose is available:</p>
+  <div class="codebox"><button class="copy" type="button" onclick="copyCode(this)">Copy</button><pre>docker compose version</pre></div>
+  <div class="codebox"><button class="copy" type="button" onclick="copyCode(this)">Copy</button><pre>docker compose -f compose.n8n.yml up -d
+docker compose -f compose.n8n.yml ps
+# View logs:
+docker compose -f compose.n8n.yml logs -f n8n
+# Stop n8n but retain its volume:
+docker compose -f compose.n8n.yml down</pre></div>
+  <p>Open <a href="http://localhost:5678" target="_blank" rel="noreferrer"><code>http://localhost:5678</code></a> and finish n8n's first-time owner setup. The named volume <code>n8n_data</code> preserves workflows and credentials across container restarts.</p>
+  <h3>3C. Create the webhook and its token credential</h3>
+  <ol>
+    <li>In n8n select <b>New Workflow</b>, add a <b>Webhook</b> trigger.</li>
+    <li>Set <b>HTTP Method = POST</b>, choose a path such as <code>invoice-events</code>, and set <b>Authentication = Header Auth</b>.</li>
+    <li>Create a new Header Auth credential. Set <b>Name</b> to <code>X-Webhook-Token</code> and <b>Value</b> to the exact <code>N8N_WEBHOOK_TOKEN</code> in your <code>.env</code>.</li>
+    <li>Set the response to respond immediately. Save and <b>Publish/Activate</b> the workflow.</li>
+    <li>Copy the node's <b>Production URL</b>. For the local compose service it typically looks like <code>http://localhost:5678/webhook/invoice-events</code>; copy the exact URL n8n displays.</li>
+  </ol>
+  <div class="callout warn"><b>Test URL vs Production URL:</b> the Test URL (usually <code>/webhook-test/...</code>) only listens while the editor is in test/listening mode. The app needs the Production URL (usually <code>/webhook/...</code>) after the workflow is published.</div>
+  <h3>3D. Route events and connect a notification</h3>
+  <ol>
+    <li>Connect a <b>Switch</b> node after the Webhook. Evaluate <code>{{$json.body.event_type}}</code>.</li>
+    <li>Add cases for <code>invoice.created</code>, <code>invoice.approval.updated</code>, <code>invoice.payment.updated</code>, and <code>invoice.deleted</code>.</li>
+    <li>Connect Gmail, Telegram, Slack, or another action node to a branch. Add its credentials inside n8n, not in this project.</li>
+  </ol>
+  <p>Example values in the Webhook body: <code>{{$json.body.invoice.vendor_name}}</code>, <code>{{$json.body.invoice.invoice_number}}</code>, <code>{{$json.body.invoice.total}}</code>, <code>{{$json.body.invoice.currency}}</code>. Use <code>{{$json.body.event_id}}</code> as an idempotency key so retries do not duplicate downstream actions.</p>
+  <h3>3E. Connect Streamlit to n8n</h3>
+  <p>In the project-root <code>.env</code>, fill the Production URL and repeat the same webhook token (not the encryption key):</p>
+  <div class="codebox"><button class="copy" type="button" onclick="copyCode(this)">Copy</button><pre>N8N_WEBHOOK_URL=http://localhost:5678/webhook/invoice-events
+N8N_WEBHOOK_TOKEN=paste-the-same-token-as-the-n8n-Header-Auth-credential</pre></div>
+  <p>Restart Streamlit after editing <code>.env</code>. Save a synthetic invoice; open the app's <b>Automations</b> page to see delivery state. If the webhook is temporarily unavailable, the invoice still saves and the event can be retried there.</p>
+  <div class="callout good"><b>For Render:</b> localhost only works when Streamlit and n8n run on the same computer. A Render-hosted app needs an internet-reachable HTTPS n8n Production URL (n8n Cloud or a separately deployed instance). Put the same token in Render's <code>N8N_WEBHOOK_TOKEN</code> environment variable and the n8n Header Auth credential.</div>
+</section>
+<section class="section" id="local">
+  <h2>4. Run the Streamlit app locally</h2>
+  <h3>4A. Gemini API key</h3>
+  <p>In Google AI Studio, sign in and create/copy an API key. Put it only in the project's root <code>.env</code>. Never paste the key into this HTML file, GitHub, screenshots, or chat. Gemini receives invoice text or, for scanned PDFs/images, the original document bytes; use synthetic data.</p>
+  <div class="links"><a href="https://ai.google.dev/gemini-api/docs/get-started" target="_blank" rel="noreferrer">Gemini API key setup</a><a href="https://ai.google.dev/gemini-api/docs/document-processing" target="_blank" rel="noreferrer">Gemini PDF/document processing</a><a href="https://ai.google.dev/gemini-api/docs/pricing" target="_blank" rel="noreferrer">Usage and pricing</a></div>
+  <h3>4B. Python environment and .env</h3>
+  <p>Use Python 3.11 or newer. Because your <code>.env</code> already exists, do not copy over it. If setting up on another computer, the conditional below copies the template only when no <code>.env</code> exists.</p>
+  <div class="codebox"><button class="copy" type="button" onclick="copyCode(this)">Copy</button><pre>cd "C:\Users\PrasadThipparthi\Documents\AI_Invoice_Processing"
+py -3 -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+if (-not (Test-Path .env)) { Copy-Item .env.example .env }
+notepad .env</pre></div>
+  <p>Required local settings:</p>
+  <div class="tablewrap"><table><thead><tr><th>Variable</th><th>Purpose</th><th>Where to get it</th></tr></thead><tbody>
+    <tr><td><code>GEMINI_API_KEY</code></td><td>Gemini API authentication</td><td>Google AI Studio API keys</td></tr>
+    <tr><td><code>GEMINI_MODEL</code></td><td>Model override; current project default is <code>gemini-4-hydrogen</code></td><td>Keep default unless availability/quality calls for a supported alternative</td></tr>
+    <tr><td><code>APP_PASSWORD</code></td><td>Shared password for this demo UI</td><td>Create a long, unique value yourself</td></tr>
+    <tr><td><code>N8N_WEBHOOK_URL</code></td><td>n8n Production URL</td><td>Copy from the published n8n Webhook node</td></tr>
+    <tr><td><code>N8N_WEBHOOK_TOKEN</code></td><td>Header Auth secret sent by this app</td><td>Generate locally; enter the same value in n8n Header Auth</td></tr>
+    <tr><td><code>N8N_ENCRYPTION_KEY</code></td><td>Encrypts n8n's saved credentials</td><td>Generate locally once; keep it stable and private</td></tr>
+  </tbody></table></div>
+  <p>The two n8n variables are optional until you connect n8n. The encryption key is only needed for the included local Docker Compose setup.</p>
+  <h3>4C. Start Streamlit</h3>
+  <div class="codebox"><button class="copy" type="button" onclick="copyCode(this)">Copy</button><pre>python -m streamlit run app.py</pre></div>
+  <p>Open the local address Streamlit prints, usually <code>http://localhost:8501</code>, and sign in with <code>APP_PASSWORD</code>. Stop the server with <kbd>Ctrl</kbd>+<kbd>C</kbd>. Local SQLite is created at <code>data/invoices.db</code>.</p>
+</section>
+<section class="section" id="use-app">
+  <h2>5. Use the app</h2>
+  <ol>
+    <li><b>Upload invoice:</b> choose PDF, PNG, or JPEG. Confirm the synthetic-data/Gemini consent box, run extraction, review/correct fields, then save.</li>
+    <li><b>Approvals:</b> add reviewer name and approve/reject. Rejections require a note. INR approval lanes are suggestions only.</li>
+    <li><b>Invoices:</b> inspect the record and manually mark paid/unpaid. The app does not execute payments.</li>
+    <li><b>Reports & exports:</b> download Excel with Invoices/Summary tabs, or CSV.</li>
+    <li><b>Automations:</b> inspect event deliveries and retry a failed n8n event.</li>
+    <li><b>Audit trail:</b> inspect recorded changes. Typed reviewer names are labels, not authenticated identities.</li>
+    <li><b>Ask assistant:</b> ask about one invoice or the latest 50; Gemini receives the selected structured records and your question.</li>
+  </ol>
+  <div class="callout warn">Do not upload real invoices or personal/financial information for the workshop. The app's shared password is not full identity management.</div>
+</section>
+<section class="section" id="github">
+  <h2>6. GitHub updates</h2>
+  <p>The current source is already pushed to <a href="https://github.com/prasadt26/AI_Invoice_Processing" target="_blank" rel="noreferrer">your repository</a> on <code>main</code>. For future code changes, from the project root:</p>
+  <div class="codebox"><button class="copy" type="button" onclick="copyCode(this)">Copy</button><pre>git status
+git add .
+git commit -m "Describe your change"
+git push origin main</pre></div>
+  <p><code>.gitignore</code> excludes <code>.env</code>, local databases, <code>.venv</code>, and the generated ZIP. Keep secrets out of commits. The <code>.env.example</code> file contains placeholders only.</p>
+</section>
+<section class="section" id="render">
+  <h2>7. Deploy the Streamlit app on Render</h2>
+  <div class="step"><div class="num">1</div><div><b>Create Render PostgreSQL</b><p>Create a database, choose a region, and copy its <b>Internal Database URL</b>. Use the same region for the web service. Do not rely on local SQLite for cloud persistence.</p><a href="https://render.com/docs/postgresql-creating-connecting" target="_blank" rel="noreferrer">Render PostgreSQL connection guide</a></div></div>
+  <div class="step"><div class="num">2</div><div><b>Create a Web Service</b><p>Connect the GitHub repository <code>prasadt26/AI_Invoice_Processing</code> and select Python.</p><p><b>Build command</b></p><div class="codebox"><button class="copy" type="button" onclick="copyCode(this)">Copy</button><pre>pip install -r requirements.txt</pre></div><p><b>Start command</b></p><div class="codebox"><button class="copy" type="button" onclick="copyCode(this)">Copy</button><pre>streamlit run app.py --server.address 0.0.0.0 --server.port $PORT --server.headless true</pre></div><a href="https://render.com/docs/web-services" target="_blank" rel="noreferrer">Render Web Services reference</a></div></div>
+  <div class="step"><div class="num">3</div><div><b>Add environment variables to the Streamlit service</b>
+    <div class="tablewrap"><table><thead><tr><th>Variable</th><th>Value</th></tr></thead><tbody>
+      <tr><td><code>GEMINI_API_KEY</code></td><td>Your secret Gemini API key</td></tr>
+      <tr><td><code>GEMINI_MODEL</code></td><td><code>gemini-4-hydrogen</code> (or another model supported by your API project)</td></tr>
+      <tr><td><code>APP_PASSWORD</code></td><td>A strong shared demo password</td></tr>
+      <tr><td><code>DATABASE_URL</code></td><td>Render PostgreSQL Internal Database URL</td></tr>
+      <tr><td><code>APP_TIMEZONE</code></td><td>Optional; default <code>Asia/Kolkata</code></td></tr>
+      <tr><td><code>APPROVAL_MANAGER_LIMIT_INR</code> / <code>APPROVAL_FINANCE_LIMIT_INR</code></td><td>Optional demo thresholds; defaults 10000 / 50000</td></tr>
+      <tr><td><code>N8N_WEBHOOK_URL</code> / <code>N8N_WEBHOOK_TOKEN</code></td><td>Optional; only if an active, reachable n8n workflow is configured</td></tr>
+    </tbody></table></div>
+  </div></div>
+  <div class="step"><div class="num">4</div><div><b>Deploy and verify</b><p>Open the generated Render URL, sign in, upload a synthetic invoice, and confirm it remains after a service restart. The database columns are upgraded on startup.</p></div></div>
+  <div class="callout warn"><b>Network boundary:</b> if Streamlit is on Render, <code>http://localhost:5678</code> means the Render container, not your computer. Use n8n Cloud or a separately hosted n8n HTTPS URL. If you self-host n8n on Render, configure durable storage/database and set <code>N8N_ENCRYPTION_KEY</code> on the n8n service, not the Streamlit service.</div>
+</section>
+<section class="section" id="verify">
+  <h2>8. End-to-end checklist</h2>
+  <ul class="checklist">
+    <li><input type="checkbox" id="v1"><label for="v1">Streamlit opens locally and accepts the configured <code>APP_PASSWORD</code>.</label></li>
+    <li><input type="checkbox" id="v2"><label for="v2">Gemini key is only in <code>.env</code> locally or Render Environment in cloud.</label></li>
+    <li><input type="checkbox" id="v3"><label for="v3">A synthetic text PDF extracts, shows for review, and saves.</label></li>
+    <li><input type="checkbox" id="v4"><label for="v4">A synthetic scanned PDF or image can use Gemini OCR; the method appears in the invoice record.</label></li>
+    <li><input type="checkbox" id="v5"><label for="v5">Approval, payment status, audit trail, and Excel export work.</label></li>
+    <li><input type="checkbox" id="v6"><label for="v6">If n8n is enabled, the event shows delivered in Automations; failed delivery can be retried.</label></li>
+    <li><input type="checkbox" id="v7"><label for="v7">Render uses PostgreSQL and the record survives a restart.</label></li>
+  </ul>
+  <p>Mocked tests (no live Gemini/n8n credentials needed):</p>
+  <div class="codebox"><button class="copy" type="button" onclick="copyCode(this)">Copy</button><pre>python -m unittest discover -s tests -v
+python -m compileall -q app.py db.py services.py automation.py tests</pre></div>
+</section>
+<section class="section" id="troubleshoot">
+  <h2>9. Troubleshooting</h2>
+  <h3>Streamlit says incorrect password</h3><p>Use the <code>APP_PASSWORD</code> in the local project-root <code>.env</code>. For Render, use the Render service Environment variable. It is case-sensitive and is not your GitHub password. Restart Streamlit after changing local <code>.env</code>; save/redeploy after changing Render Environment.</p>
+  <h3>Gemini returns 503 / service unavailable</h3><p>This is provider-side model capacity, not a password error. Wait briefly, then retry once. If it persists, set <code>GEMINI_MODEL</code> to another model available to your API project, restart/redeploy, and review current model availability/usage. The project default is <code>gemini-4-hydrogen</code>; a model change cannot guarantee availability during an outage.</p>
+  <h3>n8n fails to start: encryption key missing</h3><p>Run the key-generation command in section 3A, add the result as <code>N8N_ENCRYPTION_KEY=...</code> in the project-root <code>.env</code>, then run Docker Compose again from that folder.</p>
+  <h3>n8n shows 401 / no event appears</h3><ul><li>Both <code>N8N_WEBHOOK_URL</code> and <code>N8N_WEBHOOK_TOKEN</code> must be set for the app to queue events.</li><li>Use the published Production URL, not the temporary Test URL.</li><li>The n8n Header Auth name must be exactly <code>X-Webhook-Token</code>; its value must match <code>N8N_WEBHOOK_TOKEN</code>.</li><li>Check the n8n workflow is published/active, then inspect the Streamlit Automations page and n8n Executions.</li></ul>
+  <h3>n8n connection refused</h3><p>For local Streamlit + local Docker n8n, make sure Docker Desktop is running and <code>docker compose -f compose.n8n.yml ps</code> shows the n8n service. Use the URL n8n displays. A Render app cannot reach your computer's <code>localhost</code>; use an HTTPS n8n service reachable from Render.</p>
+  <h3>Invoice rows disappear on Render restart</h3><p>Set <code>DATABASE_URL</code> to Render PostgreSQL's Internal Database URL. SQLite's local file is for development; an ephemeral web-service filesystem is not durable storage.</p>
+  <h3>Scanned PDF or image upload fails</h3><p>Keep uploads under 10 MB and PDFs under 30 pages. Confirm the Gemini key/model are configured and use a model that supports the document/image input path. Scanned/image files are sent to Gemini; continue using synthetic documents.</p>
+</section>
+<section class="section" id="security">
+  <h2>10. Privacy, credentials, and project limits</h2>
+  <ul>
+    <li><b>Use synthetic invoices only.</b> Gemini receives invoice text, or the full scanned PDF/image when OCR is needed.</li>
+    <li>Original PDF/image bytes and raw extracted text are not written to the app database. Structured invoice fields, validation notes, audit events, and configured n8n event payloads are stored.</li>
+    <li><code>.env</code> and local SQLite files are ignored by Git. Keep Gemini key, n8n webhook token, and n8n encryption key private.</li>
+    <li>The webhook URL/token and notification integrations should use HTTPS outside local development. Webhook events can be retried; downstream actions should use <code>event_id</code> for idempotency.</li>
+    <li>Approver names are typed labels, not verified users. No multi-user role access, natural-language SQL, LangGraph agent, vector database, or automatic payments are enabled.</li>
+    <li>GSTIN validation is a basic format check only. Approval thresholds are teaching examples, not legal/accounting policy.</li>
+  </ul>
+  <p class="small">Official references: <a href="https://ai.google.dev/gemini-api/docs/get-started" target="_blank" rel="noreferrer">Gemini API setup</a> · <a href="https://ai.google.dev/gemini-api/docs/document-processing" target="_blank" rel="noreferrer">Gemini document input</a> · <a href="https://docs.n8n.io/integrations/builtin/core-nodes/n8n-nodes-base.webhook/" target="_blank" rel="noreferrer">n8n Webhook node</a> · <a href="https://docs.n8n.io/hosting/installation/docker/" target="_blank" rel="noreferrer">n8n Docker installation</a> · <a href="https://render.com/docs/web-services" target="_blank" rel="noreferrer">Render Web Services</a> · <a href="https://render.com/docs/postgresql-creating-connecting" target="_blank" rel="noreferrer">Render PostgreSQL</a>.</p>
+</section>
+</main>
+</div>
+<footer class="foot">AI Finance Automation setup guide · Self-contained HTML · Keep this guide free of API keys and tokens.</footer>
+<script>
+(function(){
+  const boxes=[...document.querySelectorAll('.checklist input[type=checkbox]')];
+  const key='invoiceSetupChecksV1';
+  try{const saved=JSON.parse(localStorage.getItem(key)||'{}');boxes.forEach(b=>{b.checked=!!saved[b.id]})}catch(e){}
+  function update(){const n=boxes.filter(b=>b.checked).length;document.getElementById('done').textContent=n;document.getElementById('progress').style.width=(boxes.length?100*n/boxes.length:0)+'%';const state={};boxes.forEach(b=>state[b.id]=b.checked);try{localStorage.setItem(key,JSON.stringify(state))}catch(e){}}
+  boxes.forEach(b=>b.addEventListener('change',update));update();
+})();
+function copyCode(button){
+  const text=button.parentElement.querySelector('pre').innerText;
+  const done=()=>{const old=button.textContent;button.textContent='Copied';setTimeout(()=>button.textContent=old,1200)};
+  if(navigator.clipboard&&window.isSecureContext){navigator.clipboard.writeText(text).then(done).catch(()=>fallbackCopy(text,done))}else{fallbackCopy(text,done)}
+}
+function fallbackCopy(text,done){const area=document.createElement('textarea');area.value=text;area.style.position='fixed';area.style.opacity='0';document.body.appendChild(area);area.select();try{document.execCommand('copy');done()}catch(e){}area.remove()}
+</script>
+</body>
+</html>

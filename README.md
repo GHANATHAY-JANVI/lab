@@ -1,6 +1,6 @@
 # AI Finance Automation & Intelligent Invoice Management
 
-A workshop-ready Streamlit app that combines Gemini document AI, PostgreSQL/SQLite, human review, audit history, reports, and optional n8n workflow automation.
+A workshop-ready Streamlit app that combines Gemini document AI, PostgreSQL/SQLite, human review, audit history, reports, and optional n8n workflow automation. For the full illustrated walkthrough, open `PROJECT_SETUP_GUIDE.html`.
 
 > **Use synthetic invoices only.** Invoice text or document images are sent to Gemini. The app stores structured fields, approval/payment states, audit history, and (when configured) minimal n8n event payloads. It does not save original PDF/image bytes or raw extracted text. This is a teaching demo, not accounting/tax advice or a production multi-tenant finance system.
 
@@ -37,10 +37,10 @@ The INR approval suggestions default to under ₹10,000 → Manager, ₹10,000�
    python -m pip install -r requirements.txt
    ```
 
-4. Copy the environment template and edit it:
+4. Create `.env` only if it does not already exist, then edit it. This avoids overwriting a key/password you have already set:
 
    ```powershell
-   Copy-Item .env.example .env
+   if (-not (Test-Path .env)) { Copy-Item .env.example .env }
    notepad .env
    ```
 
@@ -58,13 +58,31 @@ Local SQLite is created at `data/invoices.db`. Existing local databases are upgr
 
 ## Optional n8n workflow setup
 
-n8n runs as a **separate service**, not inside Streamlit. n8n Cloud is easiest for a short workshop; self-host n8n separately with durable storage and its encryption key configured.
+For a complete visual walkthrough, open `PROJECT_SETUP_GUIDE.html` in a browser. n8n runs as a **separate service**, not inside Streamlit. n8n Cloud is easiest for a short workshop; the included `compose.n8n.yml` starts a local n8n instance for development.
+
+### Start n8n locally from this project
+
+1. Install/start Docker Desktop.
+2. Generate two different secrets (run each command separately) and add them to `.env` as `N8N_ENCRYPTION_KEY` and `N8N_WEBHOOK_TOKEN`:
+
+   ```powershell
+   py -3 -c "import secrets; print(secrets.token_hex(32))"
+   py -3 -c "import secrets; print(secrets.token_urlsafe(32))"
+   ```
+
+3. Start n8n from the project root and open `http://localhost:5678`:
+
+   ```powershell
+   docker compose -f compose.n8n.yml up -d
+   ```
+
+### Build and activate the workflow
 
 1. In n8n create a **Webhook** node:
    - Method: `POST`
    - Authentication: **Header Auth**
    - Header name: `X-Webhook-Token`
-   - Header value: the same secret you will set as `N8N_WEBHOOK_TOKEN`
+   - Header value: the same secret you set as `N8N_WEBHOOK_TOKEN`
    - Response: respond immediately
 2. Add a **Switch** node after the Webhook. Route on `{{$json.body.event_type}}` with cases:
    - `invoice.created`
