@@ -3,15 +3,20 @@ from types import SimpleNamespace
 from unittest.mock import patch
 from datetime import date
 from decimal import Decimal
+from io import BytesIO
+
+from pypdf import PdfWriter
 
 from services import (
     InvoiceInputError,
     extract_pdf_text,
+    extract_invoice_from_upload,
     invoice_status,
     invoice_keys,
     parse_invoice_json,
     sha256_bytes,
     chat_with_invoices,
+    suggested_approval_lane,
     validate_invoice,
 )
 
@@ -25,6 +30,38 @@ class ServiceTests(unittest.TestCase):
         with self.assertRaisesRegex(InvoiceInputError, "empty"):
             extract_pdf_text(b"")
 
+    def test_scanned_pdf_uses_gemini_document_input(self):
+        writer = PdfWriter()
+        writer.add_blank_page(width=300, height=200)
+        pdf = BytesIO()
+        writer.write(pdf)
+        response = SimpleNamespace(output_text='{"vendor_name":"Acme", "line_items": []}')
+        with patch("services.genai.Client") as make_client:
+            make_client.return_value.interactions.create.return_value = response
+            parsed, method = extract_invoice_from_upload(pdf.getvalue(), "scan.pdf", "test-key")
+            request = make_client.return_value.interactions.create.call_args.kwargs
+        self.assertEqual(method, "Gemini document OCR")
+        self.assertEqual(parsed["vendor_name"], "Acme")
+        self.assertEqual(request["input"][0]["type"], "document")
+        self.assertEqual(request["input"][0]["mime_type"], "application/pdf")
+        self.assertFalse(request["store"])
+
+    def test_image_invoice_uses_gemini_vision_input(self):
+        image = b"\x89PNG\r\n\x1a\n" + b"demo image bytes"
+        response = SimpleNamespace(output_text='{"vendor_name":"Acme", "line_items": []}')
+        with patch("services.genai.Client") as make_client:
+            make_client.return_value.interactions.create.return_value = response
+            parsed, method = extract_invoice_from_upload(image, "scan.png", "test-key")
+            request = make_client.return_value.interactions.create.call_args.kwargs
+        self.assertEqual(method, "Gemini image OCR")
+        self.assertEqual(parsed["vendor_name"], "Acme")
+        self.assertEqual(request["input"][0]["type"], "image")
+        self.assertEqual(request["input"][0]["mime_type"], "image/png")
+
+    def test_image_extension_requires_matching_file_signature(self):
+        with self.assertRaisesRegex(InvoiceInputError, "valid PDF, PNG, or JPEG"):
+            extract_invoice_from_upload(b"not an image", "invoice.png", "test-key")
+
     def test_hash_is_stable(self):
         self.assertEqual(sha256_bytes(b"abc"), sha256_bytes(b"abc"))
         self.assertNotEqual(sha256_bytes(b"abc"), sha256_bytes(b"abcd"))
@@ -37,6 +74,22 @@ class ServiceTests(unittest.TestCase):
     def test_invalid_json_raises_helpful_error(self):
         with self.assertRaises(InvoiceInputError):
             parse_invoice_json("not json")
+
+    def test_gstin_is_format_checked_not_required(self):
+        valid = validate_invoice({
+            "vendor_name": "Acme", "invoice_number": "A-1", "vendor_gstin": "29ABCDE1234F1Z5", "total": "1.00"
+        })
+        invalid = validate_invoice({
+            "vendor_name": "Acme", "invoice_number": "A-1", "vendor_gstin": "bad-gstin", "total": "1.00"
+        })
+        self.assertFalse(any("GSTIN" in issue for issue in valid))
+        self.assertTrue(any("GSTIN" in issue for issue in invalid))
+
+    def test_approval_lane_is_inr_only_and_configurable(self):
+        self.assertEqual(suggested_approval_lane("9999", "INR"), "Manager")
+        self.assertEqual(suggested_approval_lane("10000", "INR"), "Finance manager")
+        self.assertEqual(suggested_approval_lane("50001", "INR"), "Admin")
+        self.assertEqual(suggested_approval_lane("100", "USD"), "Manual review")
 
     def test_validation_success(self):
         issues = validate_invoice({

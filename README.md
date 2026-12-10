@@ -1,25 +1,27 @@
-# AI Invoice Processing & Conversational Finance Assistant
+# AI Finance Automation & Intelligent Invoice Management
 
-A workshop-ready Streamlit application for text-based invoice PDF upload, Gemini extraction, deterministic validation, duplicate detection, SQLite/PostgreSQL persistence, invoice Q&A, and a small finance dashboard.
+A workshop-ready Streamlit app that combines Gemini document AI, PostgreSQL/SQLite, human review, audit history, reports, and optional n8n workflow automation.
 
-> **Demo safety:** Use synthetic invoices only. Invoice text is sent to the Gemini API when extraction runs, and selected structured invoice fields are sent when chatting. The app does not store original PDF bytes or raw extracted text, but the structured fields are stored in the database. Gemini calls use `store=False`; provider processing still occurs, so keep using synthetic data. This is not a production accounting, tax, or payment system. It has a shared app password, not per-user accounts or tenant separation.
+> **Use synthetic invoices only.** Invoice text or document images are sent to Gemini. The app stores structured fields, approval/payment states, audit history, and (when configured) minimal n8n event payloads. It does not save original PDF/image bytes or raw extracted text. This is a teaching demo, not accounting/tax advice or a production multi-tenant finance system.
 
-## Features
+## What it does
 
-- Upload text-based PDFs (10 MB, 30-page, 40,000 extracted-character limits).
-- Use Gemini to extract vendor, invoice number, dates, currency, amounts, description, and line items.
-- Review and edit extracted values before saving.
-- Run basic checks for missing fields, date ordering, negative totals, and subtotal + tax consistency.
-- Detect duplicates by identical PDF hash and by vendor + invoice number.
-- Store data in SQLite locally or PostgreSQL via `DATABASE_URL`.
-- Ask questions about one invoice or up to the latest 50 invoices.
-- Show totals grouped by currency, monthly totals, and vendor totals.
-- Gate access behind the `APP_PASSWORD` environment variable.
-- Use Gemini Interactions with structured JSON output and `store=False` for stateless API requests.
+- **PDF and image intake:** text PDFs use local text extraction; scanned PDFs and PNG/JPEG invoices are sent to Gemini's document/image understanding for OCR-style extraction.
+- **Review before save:** human-editable vendor, GSTIN, invoice numbers, dates, currency, totals, and line items.
+- **Validation:** required fields, basic 15-character GSTIN format check, date consistency, negative totals, and subtotal/tax arithmetic. GSTIN is not checked against the GST portal.
+- **Duplicates:** exact file hash and normalized vendor + invoice number.
+- **Human-in-the-loop approvals:** pending/approved/rejected queue; optional INR-only suggested lane thresholds (configurable demo values, not policy).
+- **Payment tracking:** mark paid/unpaid manually; no payment is initiated.
+- **Operations dashboard:** totals by currency, pending approvals, unpaid balances, overdue invoices, and invoices due within seven days.
+- **Audit trail:** records invoice creation, approval decisions, payment-state changes, and deletion.
+- **Exports:** Excel workbook with invoice and summary sheets, plus CSV.
+- **Optional n8n integration:** authenticated webhook events for `invoice.created`, `invoice.approval.updated`, `invoice.payment.updated`, and `invoice.deleted`. Events are committed to an outbox with the invoice change; failed deliveries can be retried from the Automations page.
+- **Invoice Q&A:** grounded on the selected invoice(s); up to 50 latest records for all-invoice scope.
+- **Access gate:** one shared `APP_PASSWORD` protects the demo. It is not per-user identity or role-based access control.
 
-Scanned/image-only PDFs are not OCR'd. For those, use a text-based PDF for the demo or add an OCR step separately.
+The INR approval suggestions default to under ₹10,000 → Manager, ₹10,000–₹50,000 → Finance manager, and above ₹50,000 → Admin. Change `APPROVAL_MANAGER_LIMIT_INR` and `APPROVAL_FINANCE_LIMIT_INR` for your teaching example. These values do not represent universal rules.
 
-## Run locally (Windows PowerShell)
+## Local setup (Windows PowerShell)
 
 1. Install Python 3.11 or newer.
 2. Create and activate a virtual environment:
@@ -35,108 +37,117 @@ Scanned/image-only PDFs are not OCR'd. For those, use a text-based PDF for the d
    python -m pip install -r requirements.txt
    ```
 
-4. Create `.env` from the template and edit it:
+4. Copy the environment template and edit it:
 
    ```powershell
    Copy-Item .env.example .env
+   notepad .env
    ```
 
-   Set `GEMINI_API_KEY` from Google AI Studio and choose a strong `APP_PASSWORD`. Do not commit `.env` or expose your Gemini key. The default model is `gemini-3.8-flash`; `GEMINI_MODEL` can be changed if Google updates model availability.
+   Set a real `GEMINI_API_KEY`, a unique `APP_PASSWORD`, and (optionally) `GEMINI_MODEL`. The project default is `gemini-4-hydrogen`; the model is configurable in case availability changes. Never commit `.env` or put credentials in source code.
 
-5. Start the application:
+5. Start Streamlit:
 
    ```powershell
    python -m streamlit run app.py
    ```
 
-6. Open the local URL printed in the terminal (typically `http://localhost:8501`) and sign in with `APP_PASSWORD`.
+6. Open the local address Streamlit prints (normally `http://localhost:8501`) and use `APP_PASSWORD` to sign in.
 
-The first local run creates `data/invoices.db`. The original PDFs are not retained.
+Local SQLite is created at `data/invoices.db`. Existing local databases are upgraded in place with the added workflow columns. Keep backups before experimenting with real databases.
 
-## Deploy on Render
+## Optional n8n workflow setup
 
-### A. Put the project in GitHub
+n8n runs as a **separate service**, not inside Streamlit. n8n Cloud is easiest for a short workshop; self-host n8n separately with durable storage and its encryption key configured.
 
-1. Create a new, empty **private** GitHub repository (recommended for a finance-themed demo).
-2. From this project folder, run:
+1. In n8n create a **Webhook** node:
+   - Method: `POST`
+   - Authentication: **Header Auth**
+   - Header name: `X-Webhook-Token`
+   - Header value: the same secret you will set as `N8N_WEBHOOK_TOKEN`
+   - Response: respond immediately
+2. Add a **Switch** node after the Webhook. Route on `{{$json.body.event_type}}` with cases:
+   - `invoice.created`
+   - `invoice.approval.updated`
+   - `invoice.payment.updated`
+   - `invoice.deleted`
+3. Connect the branches to Gmail, Telegram, Slack, or other nodes after adding credentials in n8n. Example values include `{{$json.body.invoice.vendor_name}}`, `{{$json.body.invoice.invoice_number}}`, `{{$json.body.invoice.total}}`, and `{{$json.body.invoice.currency}}`.
+4. Use the production Webhook URL and activate the workflow. Set these in the Streamlit app's environment:
+   - `N8N_WEBHOOK_URL` = production URL
+   - `N8N_WEBHOOK_TOKEN` = matching secret
+5. Save a synthetic invoice or change its approval/payment status. Check **Automations** for delivery state. Failed events can be retried. Use `event_id` in downstream workflows as an idempotency key so a retry does not send duplicate notifications.
 
-   ```powershell
-   git init
-   git add .
-   git commit -m "Build AI invoice finance assistant"
-   git branch -M main
-   git remote add origin https://github.com/YOUR-USERNAME/YOUR-REPOSITORY.git
-   git push -u origin main
-   ```
+The app sends an `X-Webhook-Token` header over HTTPS and does not send PDFs or extracted raw text to n8n. Events include structured invoice fields, so continue using synthetic data. A daily reminder workflow can be added separately with an n8n Schedule Trigger and a read-only database credential; no payment action should be automated for this workshop.
 
-3. Confirm `.env` is ignored and no API key or real invoices were committed.
+## Deploy the Streamlit app on Render
 
-### B. Create persistent database on Render
+### 1. Push to GitHub
 
-1. In the Render Dashboard choose **New → PostgreSQL**.
-2. Choose a database name and a region. Use the same region for the web service.
-3. Create the database. Copy its **Internal Database URL** (do not publish it).
+The repository should contain the project source, not `.env`, `.venv`, local database files, or the generated project ZIP. `.gitignore` excludes these artifacts.
 
-### C. Create the web service
+### 2. Create Render PostgreSQL
 
-1. Choose **New → Web Service** and connect the GitHub repository.
-2. Set runtime/language to **Python**.
-3. Use these commands:
+1. Create a PostgreSQL database in Render.
+2. Choose the same region for PostgreSQL and the web service.
+3. Copy its **Internal Database URL** for `DATABASE_URL`.
 
-   **Build command**
-   ```text
-   pip install -r requirements.txt
-   ```
+### 3. Create a Web Service
 
-   **Start command**
-   ```text
-   streamlit run app.py --server.address 0.0.0.0 --server.port $PORT --server.headless true
-   ```
+Connect the GitHub repository and use:
 
-4. Under **Environment**, add:
-   - `GEMINI_API_KEY` = your Gemini API key (secret)
-   - `GEMINI_MODEL` = `gemini-3.8-flash` (optional; defaulted by the app)
-   - `APP_PASSWORD` = a long, unique shared password
-   - `DATABASE_URL` = the Postgres **Internal Database URL** from step B
-5. Deploy, wait for the build to finish, open the generated `onrender.com` address, sign in, and test with synthetic invoices.
+**Build command**
+```text
+pip install -r requirements.txt
+```
 
-Render needs the web service to bind on `0.0.0.0` and the supplied `PORT`; the start command above does so.
+**Start command**
+```text
+streamlit run app.py --server.address 0.0.0.0 --server.port $PORT --server.headless true
+```
 
-### D. Verify persistence
+### 4. Add Render environment variables
 
-Upload a synthetic invoice, note its record, redeploy or restart the service, then check that the record remains. The app uses PostgreSQL whenever `DATABASE_URL` is configured. Do not use the local SQLite default as cloud storage: The free web-service filesystem is ephemeral (and free services cannot attach a persistent disk); this project therefore uses Postgres for cloud persistence.
+- `GEMINI_API_KEY` — secret Gemini API key
+- `GEMINI_MODEL` — optional; project default is `gemini-4-hydrogen`
+- `APP_PASSWORD` — strong shared password
+- `DATABASE_URL` — Render PostgreSQL Internal Database URL
+- `APP_TIMEZONE` — optional; default `Asia/Kolkata`
+- `APPROVAL_MANAGER_LIMIT_INR` — optional; default `10000`
+- `APPROVAL_FINANCE_LIMIT_INR` — optional; default `50000`
+- `N8N_WEBHOOK_URL` and `N8N_WEBHOOK_TOKEN` — optional, only when n8n is configured
 
-### Render free-tier caveats (check before class)
+Deploy, sign in, test with synthetic data, and verify a saved invoice remains after restart. The app uses PostgreSQL when `DATABASE_URL` is set; local SQLite on an ephemeral web-service filesystem is not cloud persistence.
 
-Render's free web services can spin down after 15 minutes of inactivity, so the next visit may take about a minute to wake. Render says free Postgres databases expire 30 days after creation and have no backups; they are fine for a short workshop, not durable portfolio data. Use a paid database plan for records that must persist, and check current plan/pricing/retention details in Render before class.
+### Render free-plan note
 
-## Three-hour workshop sequence
+Free web services may spin down after inactivity, and free PostgreSQL databases have limited lifetime/backup behavior. Check Render's current limits before a workshop. Use a paid database for data you need to retain.
+
+## Three-hour workshop plan
 
 | Minutes | Activity |
 | --- | --- |
-| 00–20 | Architecture and setup |
-| 20–50 | PDF upload and text extraction |
-| 50–75 | Gemini extraction |
-| 75–95 | Validation and duplicate detection |
-| 95–105 | Break |
-| 105–125 | SQLite/PostgreSQL persistence |
-| 125–145 | Ask about invoices |
-| 145–160 | Dashboard |
-| 160–175 | Render deployment |
-| 175–180 | Live demo and wrap-up |
+| 00–15 | Architecture, environment, and privacy |
+| 15–40 | PDF/image intake and Gemini OCR |
+| 40–60 | Structured extraction, GSTIN format, and validation |
+| 60–80 | PostgreSQL and duplicate detection |
+| 80–90 | Break |
+| 90–110 | Approval queue and audit trail |
+| 110–130 | Due-date dashboard and Excel/CSV reports |
+| 130–155 | n8n webhook + notification workflow |
+| 155–170 | Deploy the Streamlit app to Render |
+| 170–180 | Test end-to-end and discuss extensions |
 
-Prepare the GitHub repository, Render account, API key, and database in advance; a 15-minute deployment window is tight if accounts or permissions need troubleshooting.
+Prepare Gemini, GitHub, Render, and n8n accounts before class. In a three-hour session, implement one n8n notification flow hands-on; keep other integrations as demonstrations.
 
 ## Tests
 
-Run the lightweight unit tests (no API key or external service required):
-
 ```powershell
 python -m unittest discover -s tests -v
+python -m compileall -q app.py db.py services.py automation.py tests
 ```
 
-Or run a syntax check:
+Tests use mocked Gemini/n8n calls and do not require live API credentials.
 
-```powershell
-python -m compileall -q .
-```
+## Deliberate extension points
+
+LangGraph agents, ChromaDB/RAG, multi-user role-based authentication, FastAPI, and natural-language SQL are not in the core workshop scope. Add them only after defining access controls and read-only tools. No automatic payments are implemented.

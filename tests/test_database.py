@@ -2,11 +2,11 @@ import unittest
 from datetime import date
 from decimal import Decimal
 
-from sqlalchemy import create_engine, select
+from sqlalchemy import create_engine, inspect, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import sessionmaker
 
-from db import Base, Invoice
+from db import Base, Invoice, init_db
 
 
 class DatabaseTests(unittest.TestCase):
@@ -21,6 +21,7 @@ class DatabaseTests(unittest.TestCase):
     def make_invoice(self, *, invoice_number="INV-1", digest="a" * 64):
         return Invoice(
             vendor_name="Acme",
+            vendor_gstin="29ABCDE1234F1Z5",
             vendor_key="acme",
             invoice_number=invoice_number,
             invoice_key=invoice_number.casefold(),
@@ -43,6 +44,28 @@ class DatabaseTests(unittest.TestCase):
             self.assertEqual(saved.total, Decimal("110.00"))
             self.assertEqual(saved.line_items[0]["description"], "demo")
             self.assertEqual(saved.invoice_date, date(2026, 1, 1))
+            self.assertEqual(saved.approval_status, "pending")
+            self.assertEqual(saved.payment_status, "unpaid")
+            self.assertEqual(saved.vendor_gstin, "29ABCDE1234F1Z5")
+
+    def test_existing_schema_receives_workflow_columns(self):
+        engine = create_engine("sqlite:///:memory:")
+        with engine.begin() as connection:
+            connection.exec_driver_sql("""
+                CREATE TABLE invoices (
+                    id INTEGER PRIMARY KEY, created_at DATETIME NOT NULL,
+                    vendor_name VARCHAR(300), vendor_key VARCHAR(300),
+                    invoice_number VARCHAR(160), invoice_key VARCHAR(160),
+                    invoice_date DATE, due_date DATE, currency VARCHAR(12) NOT NULL DEFAULT 'USD',
+                    subtotal NUMERIC(14,2), tax NUMERIC(14,2), total NUMERIC(14,2), description TEXT,
+                    line_items JSON NOT NULL, validation_issues JSON NOT NULL,
+                    file_sha256 VARCHAR(64) NOT NULL UNIQUE
+                )
+            """)
+        init_db(engine)
+        columns = {column["name"] for column in inspect(engine).get_columns("invoices")}
+        self.assertTrue({"vendor_gstin", "extraction_method", "approval_status", "payment_status"}.issubset(columns))
+        engine.dispose()
 
     def test_duplicate_vendor_invoice_is_rejected(self):
         with self.Session() as session:
