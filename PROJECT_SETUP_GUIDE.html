@@ -47,7 +47,7 @@
     <tr><td>Storage</td><td>SQLite at <code>SQLITE_PATH</code>; Community Cloud storage is temporary.</td></tr>
   </tbody></table></div>
   <div class="callout warn"><b>This is a workshop/demo app.</b> Use synthetic invoices. It has one shared app password, not verified per-user roles. GSTIN checking is format-only. Approval decisions are manual; the app never initiates payments.</div>
-  <p><b>Current project folder:</b> <code>C:\Users\PrasadThipparthi\Downloads\AI_Invoice_Processing</code><br><b>GitHub:</b> <a href="https://github.com/prasadt26/AI_Invoice_Processing" target="_blank" rel="noreferrer">prasadt26/AI_Invoice_Processing</a> (branch <code>main</code>).</p>
+  <p><b>Current project folder:</b> <code>your local AI_Invoice_Processing folder</code><br><b>GitHub:</b> <a href="https://github.com/YOUR-GITHUB-USERNAME/AI_Invoice_Processing" target="_blank" rel="noreferrer">YOUR-GITHUB-USERNAME/AI_Invoice_Processing</a> (branch <code>main</code>).</p>
   <ul class="checklist"><li><input type="checkbox" id="c1"><label for="c1">I have the project folder or downloaded the refreshed project ZIP.</label></li><li><input type="checkbox" id="c2"><label for="c2">I understand only synthetic/demo data should be used.</label></li></ul>
 </section>
 
@@ -64,7 +64,7 @@
   <div class="links"><a href="https://ai.google.dev/gemini-api/docs/get-started" target="_blank" rel="noreferrer">Gemini API key setup</a><a href="https://ai.google.dev/gemini-api/docs/document-processing" target="_blank" rel="noreferrer">Gemini PDF/document processing</a><a href="https://ai.google.dev/gemini-api/docs/pricing" target="_blank" rel="noreferrer">Usage and pricing</a></div>
   <h3>3B. Python environment and .env</h3>
   <p>Use Python 3.11 or newer. Because your <code>.env</code> already exists, do not copy over it. If setting up on another computer, the conditional below copies the template only when no <code>.env</code> exists.</p>
-  <div class="codebox"><button class="copy" type="button" onclick="copyCode(this)">Copy</button><pre>cd "C:\Users\PrasadThipparthi\Downloads\AI_Invoice_Processing"
+  <div class="codebox"><button class="copy" type="button" onclick="copyCode(this)">Copy</button><pre>cd "C:\path\to\AI_Invoice_Processing"
 py -3 -m venv .venv
 .\.venv\Scripts\Activate.ps1
 python -m pip install -r requirements.txt
@@ -95,7 +95,7 @@ notepad .env</pre></div>
 </section>
 <section class="section" id="github">
   <h2>5. GitHub updates</h2>
-  <p>The current source is already pushed to <a href="https://github.com/prasadt26/AI_Invoice_Processing" target="_blank" rel="noreferrer">your repository</a> on <code>main</code>. For future code changes, from the project root:</p>
+  <p>Use the repository created under your personal account. This starter copy may have an instructor remote; follow <code>GIT_SETUP_GUIDE.html</code> to point <code>origin</code> to your own repository before pushing.</p>
   <div class="codebox"><button class="copy" type="button" onclick="copyCode(this)">Copy</button><pre>git status
 git add .
 git commit -m "Describe your change"
@@ -105,7 +105,7 @@ git push origin main</pre></div>
 
 <section class="section" id="streamlit-cloud">
   <h2>6. Deploy on Streamlit Community Cloud</h2>
-  <div class="step"><div class="num">1</div><div><b>Push the updated project to GitHub</b><p>Community Cloud deploys from GitHub. Use repository <code>prasadt26/AI_Invoice_Processing</code>, branch <code>main</code>, and ensure this updated Downloads copy is pushed first.</p></div></div>
+  <div class="step"><div class="num">1</div><div><b>Push the updated project to GitHub</b><p>Community Cloud deploys from GitHub. Use repository <code>YOUR-GITHUB-USERNAME/AI_Invoice_Processing</code>, branch <code>main</code>, and ensure this updated Downloads copy is pushed first.</p></div></div>
   <div class="step"><div class="num">2</div><div><b>Create the app</b><p>Sign in to Streamlit Community Cloud with GitHub, authorize repository access, choose <b>Create app</b>, then select the repository, branch <code>main</code>, and main file path <code>app.py</code>. Use Streamlit Community Cloud's current Python default or another compatible version shown.</p><p>Dependencies install from <code>requirements.txt</code>; Streamlit Community Cloud launches the app for you.</p></div></div>
   <div class="step"><div class="num">3</div><div><b>Add Streamlit Secrets</b><p>In the app's Secrets panel, paste TOML like this and replace placeholders. This version uses SQLite only.</p><div class="codebox"><button class="copy" type="button" onclick="copyCode(this)">Copy</button><pre>GEMINI_API_KEY = "paste-your-Gemini-key"
 GEMINI_MODEL = "gemini-4-hydrogen"

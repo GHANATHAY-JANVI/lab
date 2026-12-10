@@ -28,7 +28,7 @@ Open `PROJECT_SETUP_GUIDE.html` in a browser. It covers Gemini API key setup, lo
 2. In PowerShell, create a virtual environment and install packages:
 
    ```powershell
-   cd "C:\Users\PrasadThipparthi\Downloads\AI_Invoice_Processing"
+   cd "C:\path\to\AI_Invoice_Processing"
    py -3 -m venv .venv
    .\.venv\Scripts\Activate.ps1
    python -m pip install -r requirements.txt
