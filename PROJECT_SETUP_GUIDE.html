@@ -44,7 +44,7 @@
     <tr><td>Document AI</td><td>Reads text PDFs locally; sends scanned PDFs and PNG/JPEG invoice images to Gemini for visual extraction/OCR-style reading.</td></tr>
     <tr><td>Finance operations</td><td>Validation, duplicate detection, GSTIN format warning, approval queue, manual paid/unpaid status, overdue dashboard.</td></tr>
     <tr><td>Reports</td><td>Download invoice and summary sheets as Excel or CSV.</td></tr>
-    <tr><td>Storage</td><td>SQLite at <code>data/invoices.db</code>; Cloud file storage is temporary.</td></tr>
+    <tr><td>Storage</td><td>SQLite at <code>SQLITE_PATH</code>; Community Cloud storage is temporary.</td></tr>
   </tbody></table></div>
   <div class="callout warn"><b>This is a workshop/demo app.</b> Use synthetic invoices. It has one shared app password, not verified per-user roles. GSTIN checking is format-only. Approval decisions are manual; the app never initiates payments.</div>
   <p><b>Current project folder:</b> <code>C:\Users\PrasadThipparthi\Downloads\AI_Invoice_Processing</code><br><b>GitHub:</b> <a href="https://github.com/prasadt26/AI_Invoice_Processing" target="_blank" rel="noreferrer">prasadt26/AI_Invoice_Processing</a> (branch <code>main</code>).</p>
@@ -106,15 +106,16 @@ git push origin main</pre></div>
 <section class="section" id="streamlit-cloud">
   <h2>6. Deploy on Streamlit Community Cloud</h2>
   <div class="step"><div class="num">1</div><div><b>Push the updated project to GitHub</b><p>Community Cloud deploys from GitHub. Use repository <code>prasadt26/AI_Invoice_Processing</code>, branch <code>main</code>, and ensure this updated Downloads copy is pushed first.</p></div></div>
-  <div class="step"><div class="num">2</div><div><b>Create the app</b><p>Sign in to Streamlit Community Cloud with GitHub, authorize repository access, choose <b>Create app</b>, then select the repository, branch <code>main</code>, and main file path <code>app.py</code>. In Advanced settings select Python 3.12 (or another compatible version shown).</p><p>Dependencies install from <code>requirements.txt</code>; Streamlit Community Cloud launches the app for you.</p></div></div>
+  <div class="step"><div class="num">2</div><div><b>Create the app</b><p>Sign in to Streamlit Community Cloud with GitHub, authorize repository access, choose <b>Create app</b>, then select the repository, branch <code>main</code>, and main file path <code>app.py</code>. Use Streamlit Community Cloud's current Python default or another compatible version shown.</p><p>Dependencies install from <code>requirements.txt</code>; Streamlit Community Cloud launches the app for you.</p></div></div>
   <div class="step"><div class="num">3</div><div><b>Add Streamlit Secrets</b><p>In the app's Secrets panel, paste TOML like this and replace placeholders. This version uses SQLite only.</p><div class="codebox"><button class="copy" type="button" onclick="copyCode(this)">Copy</button><pre>GEMINI_API_KEY = "paste-your-Gemini-key"
 GEMINI_MODEL = "gemini-4-hydrogen"
+SQLITE_PATH = "/tmp/invoices.db"
 APP_PASSWORD = "choose-a-strong-shared-demo-password"
 APP_TIMEZONE = "Asia/Kolkata"
 APPROVAL_MANAGER_LIMIT_INR = "10000"
 APPROVAL_FINANCE_LIMIT_INR = "50000"</pre></div></div></div>
   <div class="step"><div class="num">4</div><div><b>Deploy and test</b><p>Click Deploy, wait for dependencies to install, open the generated URL, and sign in using <code>APP_PASSWORD</code>. Use only synthetic documents.</p></div></div>
-  <div class="callout warn"><b>SQLite persistence warning:</b> the app writes to <code>data/invoices.db</code>. Streamlit Community Cloud does not guarantee persistence for files written by an app; the database may reset after restart/rebuild. This SQLite-only version is for temporary workshop data, not records you need to retain.</div>
+  <div class="callout warn"><b>SQLite persistence warning:</b> the app writes to <code>SQLITE_PATH</code> (default <code>/tmp/invoices.db</code> in Community Cloud). Streamlit Community Cloud does not guarantee persistence for files written by an app; the database may reset after restart/rebuild. This SQLite-only version is for temporary workshop data, not records you need to retain.</div>
   <p class="small">The app uses environment variables locally and Streamlit Secrets on Community Cloud.</p>
 </section>
 <section class="section" id="verify">
@@ -134,8 +135,9 @@ python -m compileall -q app.py db.py services.py tests</pre></div>
 <section class="section" id="troubleshoot">
   <h2>8. Troubleshooting</h2>
   <h3>Streamlit says incorrect password</h3><p>Use the <code>APP_PASSWORD</code> from local <code>.env</code> or the Community Cloud Secrets panel. It is case-sensitive and is not your GitHub password. Restart locally or reboot the cloud app after changing it.</p>
+  <h3>SQLAlchemy says "table invoices already exists"</h3><p>Update to the latest commit and reboot the app. Database startup is now serialized across Streamlit sessions and retries the SQLite create-table race. The Community Cloud default database path is <code>/tmp/invoices.db</code>.</p>
   <h3>Gemini returns 503 / service unavailable</h3><p>This is provider-side model capacity, not a password error. Wait briefly, then retry once. If it persists, set <code>GEMINI_MODEL</code> to another model available to your API project, restart/redeploy, and review current model availability/usage. The project default is <code>gemini-4-hydrogen</code>; a model change cannot guarantee availability during an outage.</p>
-  <h3>Invoice rows disappear on Streamlit Cloud</h3><p>This SQLite-only demo stores rows in <code>data/invoices.db</code>; Community Cloud file storage is not guaranteed to persist. Treat rows as disposable synthetic workshop data.</p>
+  <h3>Invoice rows disappear on Streamlit Cloud</h3><p>This SQLite-only demo stores rows at <code>SQLITE_PATH</code>; Community Cloud file storage is not guaranteed to persist. Treat rows as disposable synthetic workshop data.</p>
   <h3>Scanned PDF or image upload fails</h3><p>Keep uploads under 10 MB and PDFs under 30 pages. Confirm the Gemini key/model are configured and use a model that supports the document/image input path. Scanned/image files are sent to Gemini; continue using synthetic documents.</p>
 </section>
 <section class="section" id="security">

@@ -4,17 +4,33 @@ from __future__ import annotations
 from datetime import date, datetime, timezone
 from decimal import Decimal
 from pathlib import Path
+import threading
+import time
 
 from sqlalchemy import Date, DateTime, Integer, JSON, Numeric, String, Text, UniqueConstraint, create_engine, inspect, text
-from sqlalchemy.engine import Engine
+from sqlalchemy.engine import Engine, URL
+from sqlalchemy.exc import OperationalError
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, sessionmaker
 
+from config import get_setting
 
 
-DATABASE_PATH = Path("data/invoices.db")
-DATABASE_PATH.parent.mkdir(parents=True, exist_ok=True)
+
+# The Community Cloud source mount can be read-only. Use /tmp there by default,
+# while local development keeps its database inside the project data/ folder.
+_DEFAULT_SQLITE_PATH = "/tmp/invoices.db" if Path("/mount/src").exists() else "./data/invoices.db"
+SQLITE_PATH = str(get_setting("SQLITE_PATH", _DEFAULT_SQLITE_PATH)).strip()
+if SQLITE_PATH == ":memory:":
+    DATABASE_URL = "sqlite:///:memory:"
+else:
+    _sqlite_path = Path(SQLITE_PATH).expanduser()
+    _sqlite_path.parent.mkdir(parents=True, exist_ok=True)
+    if _sqlite_path.is_absolute():
+        DATABASE_URL = URL.create("sqlite", database=_sqlite_path.as_posix()).render_as_string(hide_password=False)
+    else:
+        DATABASE_URL = "sqlite:///" + _sqlite_path.as_posix()
 engine = create_engine(
-    "sqlite:///./data/invoices.db",
+    DATABASE_URL,
     connect_args={"check_same_thread": False},
     pool_pre_ping=True,
 )
@@ -72,7 +88,7 @@ class AuditLog(Base):
 
 
 # create_all does not add columns to an already-existing SQLite table.
-# Keep this small migration list compatible with both supported backends.
+# Keep this small migration list compatible with SQLite.
 _INVOICE_MIGRATIONS = {
     "extraction_method": "VARCHAR(80) NOT NULL DEFAULT 'Text extraction'",
     "vendor_gstin": "VARCHAR(20) NULL",
@@ -84,11 +100,25 @@ _INVOICE_MIGRATIONS = {
 }
 
 
+_INIT_LOCK = threading.RLock()
+
+
 def init_db(bind: Engine | None = None) -> None:
+    """Create/migrate the schema safely when multiple Streamlit sessions start together."""
     target = bind or engine
-    Base.metadata.create_all(bind=target)
-    columns = {column["name"] for column in inspect(target).get_columns("invoices")}
-    with target.begin() as connection:
-        for name, declaration in _INVOICE_MIGRATIONS.items():
-            if name not in columns:
-                connection.execute(text(f"ALTER TABLE invoices ADD COLUMN {name} {declaration}"))
+    with _INIT_LOCK:
+        # Streamlit can run this module for concurrent sessions. SQLite's CREATE TABLE
+        # is not atomic with SQLAlchemy's check-first probe, so retry that one race.
+        for attempt in range(3):
+            try:
+                Base.metadata.create_all(bind=target)
+                break
+            except OperationalError as exc:
+                if "already exists" not in str(exc).casefold() or attempt == 2:
+                    raise
+                time.sleep(0.05 * (attempt + 1))
+        columns = {column["name"] for column in inspect(target).get_columns("invoices")}
+        with target.begin() as connection:
+            for name, declaration in _INVOICE_MIGRATIONS.items():
+                if name not in columns:
+                    connection.execute(text(f"ALTER TABLE invoices ADD COLUMN {name} {declaration}"))

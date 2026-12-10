@@ -614,7 +614,7 @@ def render_settings() -> None:
         """
         - **Authentication:** one shared `APP_PASSWORD` protects this workshop instance; it is not per-user authentication.
         - **Gemini:** `GEMINI_API_KEY` is read from local environment or Streamlit Secrets. `GEMINI_MODEL` overrides the default. In this demo, text layers are extracted locally; scanned PDFs and images use Gemini document/image OCR.
-        - **Storage:** SQLite at `data/invoices.db`. On Streamlit Community Cloud this file is temporary and may reset when the app restarts.
+        - **Storage:** SQLite at `SQLITE_PATH`. Local default is `./data/invoices.db`; Community Cloud defaults to `/tmp/invoices.db`, which is temporary.
         - **Timezone:** `APP_TIMEZONE` controls the dashboard's due/overdue date calculation (default `Asia/Kolkata`).
         - **Approvals/payments:** human approval and payment-state tracking only. No payments are initiated. INR approval lanes are suggestions with configurable thresholds, not policy.
         - **GSTIN:** basic format check only; the value is not verified against the GST portal and this is not tax advice.
@@ -623,7 +623,7 @@ def render_settings() -> None:
         - **Scope:** LangGraph, natural-language SQL, multi-user roles, and autonomous payments are intentionally not enabled in this workshop build.
         """
     )
-    st.caption("Database: SQLite at data/invoices.db. Streamlit Community Cloud storage may reset between app restarts.")
+    st.caption(f"SQLite file: {get_setting('SQLITE_PATH', '/tmp/invoices.db')}. Cloud storage is temporary.")
 
 
 st.sidebar.title("🧾 Invoice Assistant")

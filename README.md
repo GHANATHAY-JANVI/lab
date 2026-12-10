@@ -40,7 +40,7 @@ Open `PROJECT_SETUP_GUIDE.html` in a browser. It covers Gemini API key setup, lo
    notepad .env
    ```
 
-   Set `GEMINI_API_KEY`, `GEMINI_MODEL=gemini-4-hydrogen`, and a unique `APP_PASSWORD`.
+   Set `GEMINI_API_KEY`, `GEMINI_MODEL=gemini-4-hydrogen`, a unique `APP_PASSWORD`, and optionally `SQLITE_PATH=./data/invoices.db`.
 4. Start Streamlit:
 
    ```powershell
@@ -49,7 +49,7 @@ Open `PROJECT_SETUP_GUIDE.html` in a browser. It covers Gemini API key setup, lo
 
 5. Open the local URL printed by Streamlit (normally `http://localhost:8501`) and sign in with `APP_PASSWORD`.
 
-SQLite is stored at `data/invoices.db`. Back up demo records you need before changing or replacing files.
+SQLite is stored at `SQLITE_PATH`. Local default: `./data/invoices.db`; Community Cloud default: `/tmp/invoices.db`. Back up demo records you need before changing or replacing files.
 
 ## Deploy on Streamlit Community Cloud
 
@@ -68,6 +68,7 @@ The app reads configuration from local `.env`, process environment variables, or
    APP_TIMEZONE = "Asia/Kolkata"
    APPROVAL_MANAGER_LIMIT_INR = "10000"
    APPROVAL_FINANCE_LIMIT_INR = "50000"
+   SQLITE_PATH = "/tmp/invoices.db"
    ```
 
    Keep the key/password in Streamlit Secrets, not GitHub. The app reads secrets through `st.secrets` on Community Cloud; database storage is SQLite-only.
@@ -75,7 +76,7 @@ The app reads configuration from local `.env`, process environment variables, or
 
 ### SQLite on Community Cloud: important
 
-The app writes invoices to `data/invoices.db`. Streamlit Community Cloud does not guarantee local file persistence, so that file may be reset after an app restart, rebuild, or platform lifecycle event. This deployment is for a workshop/demo with synthetic, disposable data. It is not suitable for records that must be retained.
+The app writes invoices to `SQLITE_PATH` (default `/tmp/invoices.db` on Community Cloud). Streamlit Community Cloud does not guarantee local file persistence, so that file may be reset after an app restart, rebuild, or platform lifecycle event. This deployment is for a workshop/demo with synthetic, disposable data. It is not suitable for records that must be retained.
 
 ## GitHub sync
 
@@ -85,6 +86,7 @@ This Downloads folder is the working copy. Streamlit Community Cloud deploys fro
 
 - **Incorrect password:** use the exact `APP_PASSWORD` from local `.env` or Community Cloud Secrets; it is case-sensitive. Restart locally or reboot the Cloud app after changing it.
 - **Gemini 503:** temporary model-capacity issue; wait and retry later. If needed, set `GEMINI_MODEL` to another model available to your API project.
+- **SQLAlchemy says `table invoices already exists`:** update to the latest GitHub commit and reboot the app. Database startup is now locked across concurrent Streamlit sessions and retries the SQLite `already exists` race. The Community Cloud SQLite path defaults to `/tmp/invoices.db`; set `SQLITE_PATH` explicitly in Secrets if needed.
 - **Gemini authentication error:** verify the API key in the correct place and remove extra whitespace.
 - **Missing module during deploy:** check `requirements.txt`, push the change, then redeploy.
 - **Invoices disappear:** SQLite on Community Cloud is temporary; this is expected in the simplified SQLite-only setup.

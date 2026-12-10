@@ -1,4 +1,7 @@
 import unittest
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+import tempfile
 from datetime import date
 from decimal import Decimal
 
@@ -66,6 +69,16 @@ class DatabaseTests(unittest.TestCase):
         columns = {column["name"] for column in inspect(engine).get_columns("invoices")}
         self.assertTrue({"vendor_gstin", "extraction_method", "approval_status", "payment_status"}.issubset(columns))
         engine.dispose()
+
+    def test_concurrent_database_initialization_is_idempotent(self):
+        with tempfile.TemporaryDirectory() as directory:
+            url = "sqlite:///" + (Path(directory) / "concurrent.db").as_posix()
+            engine = create_engine(url, connect_args={"check_same_thread": False})
+            with ThreadPoolExecutor(max_workers=8) as workers:
+                list(workers.map(lambda _: init_db(engine), range(12)))
+            table_names = set(inspect(engine).get_table_names())
+            self.assertTrue({"invoices", "audit_logs"}.issubset(table_names))
+            engine.dispose()
 
     def test_duplicate_vendor_invoice_is_rejected(self):
         with self.Session() as session:
