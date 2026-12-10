@@ -41,7 +41,7 @@
   <h2>1. What is included</h2>
   <p>This is a setup guide for the code already in your GitHub repository and local project folder.</p>
   <div class="tablewrap"><table><thead><tr><th>Area</th><th>What the app does</th></tr></thead><tbody>
-    <tr><td>Document AI</td><td>Reads text PDFs locally; sends scanned PDFs and PNG/JPEG invoice images to Gemini for visual extraction/OCR-style reading.</td></tr>
+    <tr><td>Document AI</td><td>Previews PDFs with a document viewer and images inline. `pdfplumber` extracts text/tables locally, `pypdf` provides PDF checks/fallback, then text goes to Gemini; scanned PDFs/images use Gemini OCR-style processing.</td></tr>
     <tr><td>Finance operations</td><td>Validation, duplicate detection, GSTIN format warning, approval queue, manual paid/unpaid status, overdue dashboard.</td></tr>
     <tr><td>Reports</td><td>Download invoice and summary sheets as Excel or CSV.</td></tr>
     <tr><td>Storage</td><td>SQLite at <code>SQLITE_PATH</code>; Community Cloud storage is temporary.</td></tr>

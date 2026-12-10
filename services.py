@@ -14,6 +14,7 @@ from typing import Any
 from google import genai
 
 from config import get_setting
+import pdfplumber
 from pypdf import PdfReader
 
 MAX_UPLOAD_BYTES = 10 * 1024 * 1024
@@ -69,7 +70,21 @@ def sha256_bytes(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
 
 
+def _limit_pdf_text(chunks: list[str]) -> str:
+    output = []
+    remaining = MAX_EXTRACTED_CHARS
+    for chunk in chunks:
+        if remaining <= 0:
+            break
+        part = chunk[:remaining].strip()
+        if part:
+            output.append(part)
+            remaining -= len(part)
+    return "\n\n".join(output).strip()
+
+
 def extract_pdf_text(data: bytes) -> str:
+    """Extract text and tables locally; pypdf is the fallback for unusual PDFs."""
     if not data:
         raise InvoiceInputError("The uploaded file is empty.")
     if len(data) > MAX_PDF_BYTES:
@@ -87,22 +102,41 @@ def extract_pdf_text(data: bytes) -> str:
                 raise InvoiceInputError("This PDF is password-protected. Upload an unlocked PDF.")
         if len(reader.pages) > MAX_PDF_PAGES:
             raise InvoiceInputError(f"PDFs are limited to {MAX_PDF_PAGES} pages for this demo.")
-        chunks: list[str] = []
-        remaining = MAX_EXTRACTED_CHARS
-        for page in reader.pages:
-            text = page.extract_text() or ""
-            if text:
-                part = text[:remaining]
-                chunks.append(part)
-                remaining -= len(part)
-            if remaining <= 0:
-                break
     except InvoiceInputError:
         raise
     except Exception as exc:
         raise InvoiceInputError(f"Could not read this PDF: {exc}") from exc
 
-    result = "\n\n".join(chunks).strip()
+    chunks: list[str] = []
+    try:
+        with pdfplumber.open(BytesIO(data)) as pdf:
+            for index, page in enumerate(pdf.pages, start=1):
+                page_text = page.extract_text() or ""
+                if page_text.strip():
+                    chunks.append(f"PAGE {index} TEXT\n{page_text}")
+                for table_index, table in enumerate(page.extract_tables() or [], start=1):
+                    rows = [
+                        " | ".join(str(cell or "").strip() for cell in row)
+                        for row in table if row and any(str(cell or "").strip() for cell in row)
+                    ]
+                    table_text = "\n".join(rows).strip()
+                    if table_text:
+                        chunks.append(f"PAGE {index} TABLE {table_index}\n{table_text}")
+    except Exception:
+        # Retain pypdf as a resilient text-only fallback if layout/table parsing fails.
+        chunks = []
+
+    result = _limit_pdf_text(chunks)
+    if not result:
+        fallback = []
+        remaining = MAX_EXTRACTED_CHARS
+        for index, page in enumerate(reader.pages, start=1):
+            text = page.extract_text() or ""
+            if text and remaining > 0:
+                part = text[:remaining]
+                fallback.append(f"PAGE {index} TEXT\n{part}")
+                remaining -= len(part)
+        result = _limit_pdf_text(fallback)
     if not result:
         raise NoSelectableTextError("No selectable text was found in this PDF.")
     return result
@@ -218,7 +252,7 @@ def extract_invoice_from_upload(
             result = _extract_invoice_from_media(data, "application/pdf", "document", api_key, model)
             return result, "Gemini document OCR"
         result = extract_invoice_with_gemini(text, api_key, model)
-        return result, "PDF text layer"
+        return result, "Python PDF text + table extraction"
     image_types = {
         ".png": ("image/png", b"\x89PNG\r\n\x1a\n"),
         ".jpg": ("image/jpeg", b"\xff\xd8\xff"),

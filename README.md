@@ -6,7 +6,8 @@ A workshop-friendly Streamlit app for Gemini invoice extraction, image/PDF OCR-s
 
 ## Features
 
-- Text-layer PDF extraction and Gemini document processing for scanned PDFs and PNG/JPEG invoices.
+- Side-by-side document preview: Streamlit PDF viewer for PDFs and inline image preview for PNG/JPEG.
+- Local PDF pipeline: `pdfplumber` extracts text/tables, `pypdf` validates page count/encryption and provides fallback, then extracted text goes to Gemini. Scanned PDFs/images use Gemini vision/OCR-style processing.
 - Editable review of vendor, GSTIN, invoice number, dates, currency, amounts, and line items.
 - Validation for missing fields, basic GSTIN format, dates, negative totals, and subtotal/tax arithmetic.
 - Duplicate detection by file hash and normalized vendor + invoice number.

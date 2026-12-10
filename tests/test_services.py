@@ -1,6 +1,6 @@
 import unittest
 from types import SimpleNamespace
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 from datetime import date
 from decimal import Decimal
 from io import BytesIO
@@ -29,6 +29,21 @@ class ServiceTests(unittest.TestCase):
     def test_pdf_rejects_empty(self):
         with self.assertRaisesRegex(InvoiceInputError, "empty"):
             extract_pdf_text(b"")
+
+    def test_pdfplumber_extracts_local_text_and_tables(self):
+        reader = SimpleNamespace(is_encrypted=False, pages=[object()])
+        page = MagicMock()
+        page.extract_text.return_value = "Vendor: Acme\nInvoice: A-9"
+        page.extract_tables.return_value = [[["Description", "Amount"], ["Consulting", "100.00"]]]
+        document = MagicMock()
+        document.pages = [page]
+        pdf_context = MagicMock()
+        pdf_context.__enter__.return_value = document
+        with patch("services.PdfReader", return_value=reader), patch("services.pdfplumber.open", return_value=pdf_context):
+            text = extract_pdf_text(b"%PDF-test-document")
+        self.assertIn("Vendor: Acme", text)
+        self.assertIn("PAGE 1 TABLE 1", text)
+        self.assertIn("Consulting | 100.00", text)
 
     def test_scanned_pdf_uses_gemini_document_input(self):
         writer = PdfWriter()

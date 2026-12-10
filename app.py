@@ -5,6 +5,8 @@ import hmac
 import json
 from datetime import date, datetime, timedelta, timezone
 from io import BytesIO
+from pathlib import Path
+from html import escape
 from decimal import Decimal, InvalidOperation
 from typing import Any
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
@@ -37,12 +39,31 @@ init_db()
 st.markdown(
     """
     <style>
-    .block-container {padding-top: 1.6rem; max-width: 1250px;}
-    [data-testid="stMetric"] {background: #f5f7fb; border: 1px solid #e7ebf2; padding: 14px; border-radius: 12px;}
+    :root { --ink:#172b3a; --muted:#657887; --brand:#126e61; --brand-soft:#e7f5f1; --canvas:#f4f7fa; }
+    .stApp { background:var(--canvas); color:var(--ink); }
+    .block-container { max-width:1420px; padding:1.5rem 2rem 3rem; }
+    [data-testid="stSidebar"] > div:first-child { background:linear-gradient(180deg,#102a3a 0%,#17384b 100%); }
+    [data-testid="stSidebar"] * { color:#f3f7fa; }
+    [data-testid="stSidebar"] [data-testid="stRadio"] label { border-radius:10px; padding:.28rem .45rem; }
+    [data-testid="stSidebar"] [data-testid="stRadio"] label:hover { background:#ffffff16; }
+    .side-brand { display:flex; align-items:center; gap:12px; padding:10px 2px 18px; }
+    .side-mark { width:42px; height:42px; display:grid; place-items:center; border-radius:13px; background:#c8f3e6; color:#0a5547; font-weight:900; font-size:1.05rem; }
+    .side-title { color:white; font-size:1.05rem; font-weight:800; line-height:1.2; }
+    .side-subtitle { color:#c0d4df; font-size:.76rem; margin-top:3px; }
+    .page-hero { padding:24px 28px; border-radius:18px; margin:0 0 22px; color:white; background:linear-gradient(120deg,#123247,#16695e); box-shadow:0 12px 30px #16384b22; }
+    .page-eyebrow { letter-spacing:.13em; text-transform:uppercase; font-size:.72rem; font-weight:800; color:#c5eee1; }
+    .page-title { font-size:clamp(1.6rem,3vw,2.25rem); line-height:1.18; font-weight:850; margin:6px 0; }
+    .page-subtitle { color:#e0eeef; font-size:.98rem; max-width:820px; }
+    [data-testid="stMetric"] { background:white; border:1px solid #e3eaf0; padding:15px; border-radius:14px; box-shadow:0 5px 15px #17384b0b; }
+    [data-testid="stDataFrame"] { border:1px solid #e3eaf0; border-radius:12px; overflow:hidden; }
+    [data-testid="stForm"] { background:#fff; border:1px solid #e3eaf0; border-radius:14px; padding:16px; }
+    .stButton button { border-radius:10px; font-weight:700; min-height:2.65rem; }
+    [data-testid="stFileUploader"] { background:#fff; border:1px dashed #96b7ae; border-radius:14px; padding:10px; }
     </style>
     """,
     unsafe_allow_html=True,
 )
+
 
 
 def require_login() -> bool:
@@ -68,6 +89,14 @@ def require_login() -> bool:
 
 if not require_login():
     st.stop()
+
+
+def page_header(title: str, subtitle: str, eyebrow: str = "AI FINANCE WORKSPACE") -> None:
+    banner = (
+        f'<div class="page-hero"><div class="page-eyebrow">{escape(eyebrow)}</div>'
+        f'<div class="page-title">{escape(title)}</div><div class="page-subtitle">{escape(subtitle)}</div></div>'
+    )
+    st.markdown(banner, unsafe_allow_html=True)
 
 
 def flash_and_rerun(message: str, level: str = "success") -> None:
@@ -228,23 +257,47 @@ def money_text(value: Any, currency: str) -> str:
 
 
 def render_upload() -> None:
-    st.title("Upload an invoice")
-    st.caption("Extract a PDF or invoice image, review the result, correct it, then save the structured record.")
+    page_header("Invoice intake & review", "Upload a PDF or invoice image, preview it beside the extraction flow, then review every field before saving.")
     st.warning(
-        "Workshop demo only: use synthetic documents. Text from normal PDFs, and the full document for scanned PDFs/images, "
-        "is sent to Gemini when extraction runs. The source file and raw text are not saved by this app."
+        "Workshop demo only: use synthetic documents. Text from ordinary PDFs, and the full document for scanned PDFs/images, "
+        "is sent to Gemini when extraction runs. Source files and raw text are not saved by this app."
     )
     upload = st.file_uploader("Choose a PDF, PNG, or JPEG invoice", type=["pdf", "png", "jpg", "jpeg"])
     if upload is None:
+        with st.container(border=True):
+            st.markdown("### Start with a document")
+            st.write("Upload a synthetic invoice to preview it, extract fields, and inspect the result before adding it to your finance workspace.")
         return
+
     data = upload.getvalue()
     digest = sha256_bytes(data)
+    suffix = Path(upload.name).suffix.casefold()
     if st.session_state.get("pending_hash") not in (None, digest):
         for key in ("pending_invoice", "pending_hash", "pending_method"):
             st.session_state.pop(key, None)
-    st.caption(f"File: {upload.name} ? {len(data) / 1024:.0f} KB")
-    consent = st.checkbox("I confirm this is synthetic/demo data and consent to sending its text or document to Gemini.")
-    if st.button("Extract invoice", type="primary", disabled=not consent):
+
+    preview_col, control_col = st.columns([1.2, 0.8], gap="large")
+    with preview_col:
+        with st.container(border=True):
+            st.markdown("### Document preview")
+            if suffix == ".pdf":
+                st.pdf(data, height=620, key=f"invoice-preview-{digest[:10]}", alt="Uploaded invoice PDF preview")
+            else:
+                st.image(data, caption=upload.name, width="stretch")
+            st.caption("Preview only. The original file is not stored in the invoice database.")
+    with control_col:
+        with st.container(border=True):
+            st.markdown("### File summary")
+            st.metric("Upload size", f"{len(data) / 1024:.0f} KB")
+            st.caption(f"Filename: {upload.name}")
+            if suffix == ".pdf":
+                st.info("Text PDFs are parsed locally with Python. Scanned PDFs fall back to Gemini document reading.")
+            else:
+                st.info("Invoice image will be sent to Gemini for visual field extraction.")
+            consent = st.checkbox("I confirm this is synthetic/demo data and consent to sending its text or document to Gemini.")
+            extract_clicked = st.button("Extract invoice", type="primary", disabled=not consent, width="stretch")
+
+    if extract_clicked:
         existing = duplicate_for("", "", digest)
         if existing:
             st.error(f"This exact file was already saved as invoice #{existing.id}.")
@@ -260,7 +313,7 @@ def render_upload() -> None:
             except InvoiceInputError as exc:
                 st.error(str(exc))
                 return
-        st.success(f"Extraction complete using {extraction_method}. Review every field before saving.")
+        st.success(f"Extraction complete using {extraction_method}. Review every field below.")
 
     pending = st.session_state.get("pending_invoice")
     pending_hash = st.session_state.get("pending_hash")
@@ -319,7 +372,7 @@ def render_upload() -> None:
 
 
 def render_invoices(invoices: list[Invoice]) -> None:
-    st.title("Invoices")
+    page_header("Invoice workspace", "Search records, inspect extraction details, and update payment status.")
     if not invoices:
         st.info("No invoices yet. Start from **Upload invoice**.")
         return
@@ -394,7 +447,7 @@ def render_invoices(invoices: list[Invoice]) -> None:
 
 
 def render_dashboard(invoices: list[Invoice]) -> None:
-    st.title("Finance operations dashboard")
+    page_header("Finance overview", "A clean snapshot of approvals, outstanding balances, and upcoming due dates.")
     try:
         today = datetime.now(ZoneInfo(get_setting("APP_TIMEZONE", "Asia/Kolkata"))).date()
     except ZoneInfoNotFoundError:
@@ -457,7 +510,7 @@ def render_dashboard(invoices: list[Invoice]) -> None:
 
 
 def render_approvals(invoices: list[Invoice]) -> None:
-    st.title("Approval queue")
+    page_header("Approval queue", "Review invoices and record human decisions with an audit note.")
     st.caption("Human review only. The typed reviewer name is an audit label, not verified identity or role-based access control.")
     pending = [item for item in invoices if item.approval_status == "pending"]
     if not pending:
@@ -493,7 +546,7 @@ def render_approvals(invoices: list[Invoice]) -> None:
 
 
 def render_audit_trail() -> None:
-    st.title("Audit trail")
+    page_header("Audit trail", "A chronological record of invoice, approval, and payment changes.")
     st.caption("Records who changed invoice approval/payment states. In this workshop app, names are user-entered, not authenticated identities.")
     with SessionLocal() as session:
         logs = list(session.scalars(select(AuditLog).order_by(desc(AuditLog.created_at), desc(AuditLog.id)).limit(200)))
@@ -515,7 +568,7 @@ def render_audit_trail() -> None:
 
 
 def render_reports(invoices: list[Invoice]) -> None:
-    st.title("Reports & exports")
+    page_header("Reports & exports", "Download a tidy workbook or CSV for finance review.")
     if not invoices:
         st.info("Add invoices to export a workbook.")
         return
@@ -558,7 +611,7 @@ def render_reports(invoices: list[Invoice]) -> None:
 
 
 def render_assistant(invoices: list[Invoice]) -> None:
-    st.title("Ask about invoices")
+    page_header("Finance assistant", "Ask questions about one invoice or your latest saved records.")
     st.warning("Only synthetic/demo data. Questions and selected invoice fields are sent to Gemini; do not submit confidential financial data.")
     if not invoices:
         st.info("Save an invoice first to start asking questions.")
@@ -609,7 +662,7 @@ def render_assistant(invoices: list[Invoice]) -> None:
 
 
 def render_settings() -> None:
-    st.title("Setup and privacy")
+    page_header("Setup & privacy", "Configuration status and the boundaries of this workshop demo.")
     st.markdown(
         """
         - **Authentication:** one shared `APP_PASSWORD` protects this workshop instance; it is not per-user authentication.
@@ -626,12 +679,25 @@ def render_settings() -> None:
     st.caption(f"SQLite file: {get_setting('SQLITE_PATH', '/tmp/invoices.db')}. Cloud storage is temporary.")
 
 
-st.sidebar.title("🧾 Invoice Assistant")
-st.sidebar.caption("Invoices ? Approvals ? Finance reports")
-page = st.sidebar.radio("Navigate", [
-    "Dashboard", "Upload invoice", "Invoices", "Approvals", "Reports & exports",
-    "Audit trail", "Ask assistant", "Setup & privacy",
-])
+st.sidebar.markdown(
+    '<div class="side-brand"><div class="side-mark">IF</div><div>'
+    '<div class="side-title">Invoice Finance</div><div class="side-subtitle">AI operations workspace</div>'
+    '</div></div>',
+    unsafe_allow_html=True,
+)
+pages = ["Dashboard", "Upload invoice", "Invoices", "Approvals", "Reports & exports", "Audit trail", "Ask assistant", "Setup & privacy"]
+page_labels = {
+    "Dashboard": "01  Overview",
+    "Upload invoice": "02  Intake & review",
+    "Invoices": "03  Invoices",
+    "Approvals": "04  Approval queue",
+    "Reports & exports": "05  Reports & exports",
+    "Audit trail": "06  Audit trail",
+    "Ask assistant": "07  Finance assistant",
+    "Setup & privacy": "08  Setup & privacy",
+}
+page = st.sidebar.radio("WORKSPACE", pages, format_func=lambda value: page_labels[value])
+
 invoices = get_all_invoices()
 if page == "Dashboard":
     render_dashboard(invoices)
