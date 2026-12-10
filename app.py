@@ -18,7 +18,7 @@ load_dotenv()
 from sqlalchemy import desc, select
 from sqlalchemy.exc import IntegrityError
 
-from db import AuditLog, AutomationEvent, Invoice, SessionLocal, init_db
+from db import AuditLog, Invoice, SessionLocal, init_db
 from services import (
     InvoiceInputError,
     chat_with_invoices,
@@ -30,7 +30,6 @@ from services import (
     to_invoice_context,
     validate_invoice,
 )
-from automation import automation_configured, deliver_automation_event, enqueue_automation_event
 
 st.set_page_config(page_title="AI Finance Automation", page_icon="🧾", layout="wide")
 init_db()
@@ -121,9 +120,8 @@ def duplicate_for(vendor: str, number: str, digest: str) -> Invoice | None:
         return session.scalar(select(Invoice).where(Invoice.file_sha256 == digest))
 
 
-def save_invoice(values: dict[str, Any], digest: str, extraction_method: str) -> tuple[str, str | None]:
+def save_invoice(values: dict[str, Any], digest: str, extraction_method: str) -> None:
     vendor_key, invoice_key = invoice_keys(values.get("vendor_name"), values.get("invoice_number"))
-    event_id = None
     with SessionLocal() as session:
         record = Invoice(
             vendor_name=(values.get("vendor_name") or "").strip() or None,
@@ -155,23 +153,18 @@ def save_invoice(values: dict[str, Any], digest: str, extraction_method: str) ->
                 note="Invoice uploaded and saved for human review.",
                 details={"approval_status": "pending", "payment_status": "unpaid", "extraction_method": extraction_method},
             ))
-            event_id = enqueue_automation_event(session, record, "invoice.created")
             session.commit()
         except IntegrityError:
             session.rollback()
             raise ValueError("This invoice appears to be a duplicate (same vendor + invoice number or same file).")
-    if event_id is not None:
-        return deliver_automation_event(event_id)
-    return "not_configured", None
 
 
-def update_approval(invoice_id: int, status: str, actor: str, note: str) -> tuple[str, str | None]:
+def update_approval(invoice_id: int, status: str, actor: str, note: str) -> None:
     if status not in {"approved", "rejected"}:
         raise ValueError("Choose approve or reject.")
     actor = actor.strip()
     if not actor:
         raise ValueError("Enter the reviewer name for the audit trail.")
-    event_id = None
     with SessionLocal() as session:
         record = session.get(Invoice, invoice_id)
         if record is None:
@@ -188,20 +181,15 @@ def update_approval(invoice_id: int, status: str, actor: str, note: str) -> tupl
             note=note.strip() or None,
             details={"from": previous, "to": status},
         ))
-        event_id = enqueue_automation_event(session, record, "invoice.approval.updated")
         session.commit()
-    if event_id is not None:
-        return deliver_automation_event(event_id)
-    return "not_configured", None
 
 
-def update_payment(invoice_id: int, status: str, actor: str, note: str) -> tuple[str, str | None]:
+def update_payment(invoice_id: int, status: str, actor: str, note: str) -> None:
     if status not in {"unpaid", "paid"}:
         raise ValueError("Choose unpaid or paid.")
     actor = actor.strip()
     if not actor:
         raise ValueError("Enter the operator name for the audit trail.")
-    event_id = None
     with SessionLocal() as session:
         record = session.get(Invoice, invoice_id)
         if record is None:
@@ -215,19 +203,14 @@ def update_payment(invoice_id: int, status: str, actor: str, note: str) -> tuple
             note=note.strip() or None,
             details={"from": previous, "to": status},
         ))
-        event_id = enqueue_automation_event(session, record, "invoice.payment.updated")
         session.commit()
-    if event_id is not None:
-        return deliver_automation_event(event_id)
-    return "not_configured", None
 
 
-def delete_invoice_record(invoice_id: int) -> tuple[str, str | None]:
-    event_id = None
+def delete_invoice_record(invoice_id: int) -> None:
     with SessionLocal() as session:
         record = session.get(Invoice, invoice_id)
         if record is None:
-            return "missing", "Invoice no longer exists."
+            return
         session.add(AuditLog(
             entity_id=record.id,
             action="invoice.deleted",
@@ -235,12 +218,8 @@ def delete_invoice_record(invoice_id: int) -> tuple[str, str | None]:
             note="Invoice record deleted by user.",
             details={"vendor_name": record.vendor_name, "invoice_number": record.invoice_number},
         ))
-        event_id = enqueue_automation_event(session, record, "invoice.deleted")
         session.delete(record)
         session.commit()
-    if event_id is not None:
-        return deliver_automation_event(event_id)
-    return "not_configured", None
 
 
 def money_text(value: Any, currency: str) -> str:
@@ -327,18 +306,13 @@ def render_upload() -> None:
         }
         issues = validate_invoice(values)
         values["validation_issues"] = issues
-        event_status, event_error = save_invoice(values, pending_hash, st.session_state.get("pending_method", "Manual review"))
+        save_invoice(values, pending_hash, st.session_state.get("pending_method", "Manual review"))
         for key in ("pending_invoice", "pending_hash", "pending_method"):
             st.session_state.pop(key, None)
         st.success(f"Invoice saved for approval. Validation: {invoice_status(issues)}")
         if issues:
             for issue in issues:
                 st.write(f"- {issue}")
-        if automation_configured():
-            if event_status == "delivered":
-                st.info("n8n automation event delivered.")
-            else:
-                st.warning(f"Invoice is saved, but the n8n event did not deliver: {event_error or event_status}. Retry it from Automations.")
     except (ValueError, json.JSONDecodeError) as exc:
         st.error(str(exc))
 
@@ -406,9 +380,7 @@ def render_invoices(invoices: list[Invoice]) -> None:
             payment_submit = st.form_submit_button("Save payment status")
         if payment_submit:
             try:
-                status, error = update_payment(item.id, payment_status, actor, payment_note)
-                if status == "failed":
-                    flash_and_rerun(f"Payment status saved, but n8n delivery failed: {error}. Retry from Automations.", "warning")
+                update_payment(item.id, payment_status, actor, payment_note)
                 flash_and_rerun("Payment status updated.", "success")
             except ValueError as exc:
                 st.error(str(exc))
@@ -512,9 +484,8 @@ def render_approvals(invoices: list[Invoice]) -> None:
             st.error("Add a brief reason when rejecting an invoice.")
             return
         try:
-            status, error = update_approval(item.id, "approved" if decision == "Approve" else "rejected", actor, note)
-            if status == "failed":
-                flash_and_rerun(f"Decision saved, but the n8n event failed: {error}. Retry it from Automations.", "warning")
+            status = "approved" if decision == "Approve" else "rejected"
+            update_approval(item.id, status, actor, note)
             flash_and_rerun(f"Invoice {status}.")
         except ValueError as exc:
             st.error(str(exc))
@@ -540,38 +511,6 @@ def render_audit_trail() -> None:
         for item in logs[:30]:
             st.markdown(f"**#{item.id} ? Invoice {item.entity_id} ? {item.action}**")
             st.json(item.details or {})
-
-
-def render_automations() -> None:
-    st.title("n8n automations")
-    if automation_configured():
-        st.success("Authenticated n8n webhook is configured.")
-    else:
-        st.info("Optional: set both N8N_WEBHOOK_URL and N8N_WEBHOOK_TOKEN to connect n8n.")
-    st.caption("Events are queued in PostgreSQL/SQLite with the invoice change, then delivered after commit. Failed sends do not roll back invoices.")
-    st.markdown("Events contain structured invoice fields only?never the PDF bytes or extracted raw text. Use synthetic invoices in this demo.")
-    with SessionLocal() as session:
-        events = list(session.scalars(select(AutomationEvent).order_by(desc(AutomationEvent.created_at), desc(AutomationEvent.id)).limit(100)))
-    if not events:
-        st.info("No webhook events yet. Saving an invoice or recording an approval/payment change creates one when n8n is configured.")
-        return
-    st.dataframe(pd.DataFrame([
-        {"ID": event.id, "Event": event.event_type, "Status": event.status,
-         "Attempts": event.attempts, "Created (UTC)": event.created_at.isoformat(),
-         "Delivered (UTC)": event.delivered_at.isoformat() if event.delivered_at else "?",
-         "Last error": event.last_error or "?"}
-        for event in events
-    ]), hide_index=True, width="stretch")
-    failed = [event for event in events if event.status == "failed"]
-    if failed:
-        st.subheader("Retry delivery")
-        for event in failed:
-            if st.button(f"Retry #{event.id} ? {event.event_type}", key=f"retry-event-{event.id}"):
-                status, error = deliver_automation_event(event.id)
-                if status == "delivered":
-                    flash_and_rerun(f"Event #{event.id} delivered.")
-                else:
-                    flash_and_rerun(error or f"Retry status: {status}", "error")
 
 
 def render_reports(invoices: list[Invoice]) -> None:
@@ -676,7 +615,6 @@ def render_settings() -> None:
         - **Gemini:** `GEMINI_API_KEY` is read from the environment. `GEMINI_MODEL` overrides the default. In this demo, text layers are extracted locally; scanned PDFs and images use Gemini document/image OCR.
         - **Storage:** SQLite locally; set `DATABASE_URL` to Render Postgres's *Internal Database URL* in cloud.
         - **Timezone:** `APP_TIMEZONE` controls the dashboard's due/overdue date calculation (default `Asia/Kolkata`).
-        - **n8n:** optional authenticated webhook integration uses `N8N_WEBHOOK_URL` and `N8N_WEBHOOK_TOKEN`. Events are queued with the invoice transaction and can be retried.
         - **Approvals/payments:** human approval and payment-state tracking only. No payments are initiated. INR approval lanes are suggestions with configurable thresholds, not policy.
         - **GSTIN:** basic format check only; the value is not verified against the GST portal and this is not tax advice.
         - **Privacy:** PDFs/images and extracted text are not persisted; structured fields, audit history, and workflow payloads are stored. Use synthetic data only.
@@ -690,10 +628,10 @@ def render_settings() -> None:
 
 
 st.sidebar.title("🧾 Invoice Assistant")
-st.sidebar.caption("Invoices ? Approvals ? n8n automation")
+st.sidebar.caption("Invoices ? Approvals ? Finance reports")
 page = st.sidebar.radio("Navigate", [
     "Dashboard", "Upload invoice", "Invoices", "Approvals", "Reports & exports",
-    "Automations", "Audit trail", "Ask assistant", "Setup & privacy",
+    "Audit trail", "Ask assistant", "Setup & privacy",
 ])
 invoices = get_all_invoices()
 if page == "Dashboard":
@@ -706,8 +644,6 @@ elif page == "Approvals":
     render_approvals(invoices)
 elif page == "Reports & exports":
     render_reports(invoices)
-elif page == "Automations":
-    render_automations()
 elif page == "Audit trail":
     render_audit_trail()
 elif page == "Ask assistant":
