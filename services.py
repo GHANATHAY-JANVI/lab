@@ -4,7 +4,6 @@ from __future__ import annotations
 import base64
 import hashlib
 import json
-import os
 import re
 from datetime import date
 from decimal import Decimal, InvalidOperation
@@ -13,6 +12,8 @@ from pathlib import Path
 from typing import Any
 
 from google import genai
+
+from config import get_setting
 from pypdf import PdfReader
 
 MAX_UPLOAD_BYTES = 10 * 1024 * 1024
@@ -167,7 +168,7 @@ Rules:
 def _invoice_interaction(contents: Any, api_key: str, model: str | None = None) -> dict[str, Any]:
     if not api_key:
         raise InvoiceInputError("Set GEMINI_API_KEY before requesting AI extraction.")
-    model_name = model or os.getenv("GEMINI_MODEL", "gemini-4-hydrogen")
+    model_name = model or get_setting("GEMINI_MODEL", "gemini-4-hydrogen")
     client = genai.Client(api_key=api_key)
     try:
         interaction = client.interactions.create(
@@ -274,8 +275,8 @@ def suggested_approval_lane(total: Any, currency: str) -> str:
         return "Manual review"
     try:
         amount = Decimal(str(total))
-        manager_limit = Decimal(os.getenv("APPROVAL_MANAGER_LIMIT_INR", "10000"))
-        finance_limit = Decimal(os.getenv("APPROVAL_FINANCE_LIMIT_INR", "50000"))
+        manager_limit = Decimal(str(get_setting("APPROVAL_MANAGER_LIMIT_INR", "10000")))
+        finance_limit = Decimal(str(get_setting("APPROVAL_FINANCE_LIMIT_INR", "50000")))
     except (InvalidOperation, ValueError):
         return "Manual review"
     if amount < manager_limit:
@@ -303,7 +304,7 @@ def chat_with_invoices(
     """Answer a chat turn while keeping Gemini interaction state client-side."""
     if not api_key:
         raise InvoiceInputError("Set GEMINI_API_KEY before using the assistant.")
-    model_name = model or os.getenv("GEMINI_MODEL", "gemini-4-hydrogen")
+    model_name = model or get_setting("GEMINI_MODEL", "gemini-4-hydrogen")
     context = json.dumps(invoices, ensure_ascii=False, default=str)
     user_text = f"Invoice records (may be empty):\n{context}\n\nQuestion:\n{question}"
     user_step = {"type": "user_input", "content": [{"type": "text", "text": user_text}]}

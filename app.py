@@ -3,7 +3,6 @@ from __future__ import annotations
 
 import hmac
 import json
-import os
 from datetime import date, datetime, timedelta, timezone
 from io import BytesIO
 from decimal import Decimal, InvalidOperation
@@ -14,6 +13,8 @@ import pandas as pd
 import streamlit as st
 from dotenv import load_dotenv
 load_dotenv()
+
+from config import get_setting
 
 from sqlalchemy import desc, select
 from sqlalchemy.exc import IntegrityError
@@ -31,7 +32,7 @@ from services import (
     validate_invoice,
 )
 
-st.set_page_config(page_title="AI Finance Automation", page_icon="🧾", layout="wide")
+st.set_page_config(page_title="AI Invoice Processing", page_icon="🧾", layout="wide")
 init_db()
 st.markdown(
     """
@@ -45,9 +46,9 @@ st.markdown(
 
 
 def require_login() -> bool:
-    configured = os.getenv("APP_PASSWORD", "")
+    configured = get_setting("APP_PASSWORD", "")
     if not configured:
-        st.error("APP_PASSWORD is not configured. Add it to .env locally or to your Render environment variables.")
+        st.error("APP_PASSWORD is not configured. Add it to .env locally or to your Streamlit Cloud Secrets or environment variables.")
         st.stop()
     if st.session_state.get("authenticated"):
         return True
@@ -251,7 +252,7 @@ def render_upload() -> None:
         with st.spinner("Extracting invoice fields with Gemini?"):
             try:
                 extracted, extraction_method = extract_invoice_from_upload(
-                    data, upload.name, os.getenv("GEMINI_API_KEY", ""), os.getenv("GEMINI_MODEL")
+                    data, upload.name, get_setting("GEMINI_API_KEY", ""), get_setting("GEMINI_MODEL")
                 )
                 st.session_state.pending_invoice = extracted
                 st.session_state.pending_hash = digest
@@ -395,7 +396,7 @@ def render_invoices(invoices: list[Invoice]) -> None:
 def render_dashboard(invoices: list[Invoice]) -> None:
     st.title("Finance operations dashboard")
     try:
-        today = datetime.now(ZoneInfo(os.getenv("APP_TIMEZONE", "Asia/Kolkata"))).date()
+        today = datetime.now(ZoneInfo(get_setting("APP_TIMEZONE", "Asia/Kolkata"))).date()
     except ZoneInfoNotFoundError:
         today = date.today()
     overdue = [i for i in invoices if i.payment_status == "unpaid" and i.due_date and i.due_date < today]
@@ -596,8 +597,8 @@ def render_assistant(invoices: list[Invoice]) -> None:
                     answer, updated_steps = chat_with_invoices(
                         question,
                         [to_invoice_context(item) for item in selected],
-                        os.getenv("GEMINI_API_KEY", ""),
-                        os.getenv("GEMINI_MODEL"),
+                        get_setting("GEMINI_API_KEY", ""),
+                        get_setting("GEMINI_MODEL"),
                         interaction_history=steps_by_scope[key],
                     )
                     steps_by_scope[key] = updated_steps
@@ -612,19 +613,17 @@ def render_settings() -> None:
     st.markdown(
         """
         - **Authentication:** one shared `APP_PASSWORD` protects this workshop instance; it is not per-user authentication.
-        - **Gemini:** `GEMINI_API_KEY` is read from the environment. `GEMINI_MODEL` overrides the default. In this demo, text layers are extracted locally; scanned PDFs and images use Gemini document/image OCR.
-        - **Storage:** SQLite locally; set `DATABASE_URL` to Render Postgres's *Internal Database URL* in cloud.
+        - **Gemini:** `GEMINI_API_KEY` is read from local environment or Streamlit Secrets. `GEMINI_MODEL` overrides the default. In this demo, text layers are extracted locally; scanned PDFs and images use Gemini document/image OCR.
+        - **Storage:** SQLite at `data/invoices.db`. On Streamlit Community Cloud this file is temporary and may reset when the app restarts.
         - **Timezone:** `APP_TIMEZONE` controls the dashboard's due/overdue date calculation (default `Asia/Kolkata`).
         - **Approvals/payments:** human approval and payment-state tracking only. No payments are initiated. INR approval lanes are suggestions with configurable thresholds, not policy.
         - **GSTIN:** basic format check only; the value is not verified against the GST portal and this is not tax advice.
-        - **Privacy:** PDFs/images and extracted text are not persisted; structured fields, audit history, and workflow payloads are stored. Use synthetic data only.
+        - **Privacy:** PDFs/images and extracted text are not persisted; structured fields and audit history are stored. Use synthetic data only.
         - **Limits:** 10 MB per upload, 30 pages for PDFs, 40,000 extracted characters for text PDFs.
         - **Scope:** LangGraph, natural-language SQL, multi-user roles, and autonomous payments are intentionally not enabled in this workshop build.
         """
     )
-    url = os.getenv("DATABASE_URL", "sqlite:///./data/invoices.db")
-    kind = "PostgreSQL" if url.startswith(("postgres://", "postgresql://", "postgresql+")) else "SQLite"
-    st.caption(f"Configured database: {kind}")
+    st.caption("Database: SQLite at data/invoices.db. Streamlit Community Cloud storage may reset between app restarts.")
 
 
 st.sidebar.title("🧾 Invoice Assistant")

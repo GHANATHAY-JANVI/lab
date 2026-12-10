@@ -13,9 +13,9 @@
 </head>
 <body>
 <header class="hero">
-  <div class="eyebrow">Project onboarding · Windows + Gemini + Render</div>
+  <div class="eyebrow">Project onboarding · Windows + Gemini + Streamlit Cloud</div>
   <h1>AI Invoice Processing<br>Complete Setup Guide</h1>
-  <p>A practical, copy-ready walkthrough for the Streamlit invoice app: Gemini key, local setup, approvals, reports, GitHub, and Render deployment.</p>
+  <p>A practical, copy-ready walkthrough for the Streamlit invoice app: Gemini key, local setup, approvals, reports, GitHub, and Streamlit Community Cloud deployment.</p>
   <div class="badges"><span class="badge">Project: AI_Invoice_Processing</span><span class="badge">Branch: main</span><span class="badge">Gemini model default: gemini-4-hydrogen</span><span class="badge">Use synthetic invoices only</span></div>
 </header>
 <div class="layout">
@@ -27,7 +27,7 @@
     <a href="#local">3. Run Streamlit locally</a>
     <a href="#use-app">4. Use the app</a>
     <a href="#github">5. GitHub updates</a>
-    <a href="#render">6. Render deployment</a>
+    <a href="#streamlit-cloud">6. Streamlit Cloud deployment</a>
     <a href="#verify">7. End-to-end checklist</a>
     <a href="#troubleshoot">8. Troubleshooting</a>
     <a href="#security">9. Privacy and limits</a>
@@ -44,28 +44,27 @@
     <tr><td>Document AI</td><td>Reads text PDFs locally; sends scanned PDFs and PNG/JPEG invoice images to Gemini for visual extraction/OCR-style reading.</td></tr>
     <tr><td>Finance operations</td><td>Validation, duplicate detection, GSTIN format warning, approval queue, manual paid/unpaid status, overdue dashboard.</td></tr>
     <tr><td>Reports</td><td>Download invoice and summary sheets as Excel or CSV.</td></tr>
-    <tr><td>Storage</td><td>SQLite locally; PostgreSQL on Render when <code>DATABASE_URL</code> is configured.</td></tr>
+    <tr><td>Storage</td><td>SQLite at <code>data/invoices.db</code>; Cloud file storage is temporary.</td></tr>
   </tbody></table></div>
   <div class="callout warn"><b>This is a workshop/demo app.</b> Use synthetic invoices. It has one shared app password, not verified per-user roles. GSTIN checking is format-only. Approval decisions are manual; the app never initiates payments.</div>
-  <p><b>Current project folder:</b> <code>C:\Users\PrasadThipparthi\Documents\AI_Invoice_Processing</code><br><b>GitHub:</b> <a href="https://github.com/prasadt26/AI_Invoice_Processing" target="_blank" rel="noreferrer">prasadt26/AI_Invoice_Processing</a> (branch <code>main</code>).</p>
+  <p><b>Current project folder:</b> <code>C:\Users\PrasadThipparthi\Downloads\AI_Invoice_Processing</code><br><b>GitHub:</b> <a href="https://github.com/prasadt26/AI_Invoice_Processing" target="_blank" rel="noreferrer">prasadt26/AI_Invoice_Processing</a> (branch <code>main</code>).</p>
   <ul class="checklist"><li><input type="checkbox" id="c1"><label for="c1">I have the project folder or downloaded the refreshed project ZIP.</label></li><li><input type="checkbox" id="c2"><label for="c2">I understand only synthetic/demo data should be used.</label></li></ul>
 </section>
 
 <section class="section" id="accounts">
   <h2>2. Accounts and API keys</h2>
   <div class="step"><div class="num">1</div><div><b>Gemini API key</b><p>Open Google AI Studio, sign in, choose <b>API keys</b>, then create/copy a key for a Google Cloud project. Keep the key private; do not put it in GitHub, HTML, screenshots, or chat messages.</p><div class="links"><a href="https://ai.google.dev/gemini-api/docs/get-started" target="_blank" rel="noreferrer">Gemini API: getting started and API key</a><a href="https://ai.google.dev/gemini-api/docs/document-processing" target="_blank" rel="noreferrer">Gemini PDF/document processing</a><a href="https://ai.google.dev/gemini-api/docs/pricing" target="_blank" rel="noreferrer">Gemini pricing and usage</a></div></div></div>
-</div>
-  <div class="step"><div class="num">2</div><div><b>Render account (optional)</b><p>The GitHub repository is already connected locally and pushed. Render hosting is a separate setup; you will connect the repository in Render and add environment variables there.</p><div class="links"><a href="https://render.com/docs/web-services" target="_blank" rel="noreferrer">Render Web Services</a><a href="https://render.com/docs/postgresql-creating-connecting" target="_blank" rel="noreferrer">Render PostgreSQL connection guide</a></div></div></div>
+  <div class="step"><div class="num">2</div><div><b>Streamlit Community Cloud</b><p>Use your GitHub account to deploy the repository. Community Cloud reads the app from GitHub and provides a Secrets editor.</p><div class="links"><a href="https://docs.streamlit.io/deploy/streamlit-community-cloud/deploy-your-app" target="_blank" rel="noreferrer">Deploy an app</a><a href="https://docs.streamlit.io/deploy/streamlit-community-cloud/deploy-your-app/secrets-management" target="_blank" rel="noreferrer">Secrets management</a></div></div></div>
 </section>
 
 <section class="section" id="local">
   <h2>3. Run the Streamlit app locally</h2>
-  <h3>4A. Gemini API key</h3>
+  <h3>3A. Gemini API key</h3>
   <p>In Google AI Studio, sign in and create/copy an API key. Put it only in the project's root <code>.env</code>. Never paste the key into this HTML file, GitHub, screenshots, or chat. Gemini receives invoice text or, for scanned PDFs/images, the original document bytes; use synthetic data.</p>
   <div class="links"><a href="https://ai.google.dev/gemini-api/docs/get-started" target="_blank" rel="noreferrer">Gemini API key setup</a><a href="https://ai.google.dev/gemini-api/docs/document-processing" target="_blank" rel="noreferrer">Gemini PDF/document processing</a><a href="https://ai.google.dev/gemini-api/docs/pricing" target="_blank" rel="noreferrer">Usage and pricing</a></div>
-  <h3>4B. Python environment and .env</h3>
+  <h3>3B. Python environment and .env</h3>
   <p>Use Python 3.11 or newer. Because your <code>.env</code> already exists, do not copy over it. If setting up on another computer, the conditional below copies the template only when no <code>.env</code> exists.</p>
-  <div class="codebox"><button class="copy" type="button" onclick="copyCode(this)">Copy</button><pre>cd "C:\Users\PrasadThipparthi\Documents\AI_Invoice_Processing"
+  <div class="codebox"><button class="copy" type="button" onclick="copyCode(this)">Copy</button><pre>cd "C:\Users\PrasadThipparthi\Downloads\AI_Invoice_Processing"
 py -3 -m venv .venv
 .\.venv\Scripts\Activate.ps1
 python -m pip install -r requirements.txt
@@ -77,7 +76,7 @@ notepad .env</pre></div>
     <tr><td><code>GEMINI_MODEL</code></td><td>Model override; current project default is <code>gemini-4-hydrogen</code></td><td>Keep default unless availability/quality calls for a supported alternative</td></tr>
     <tr><td><code>APP_PASSWORD</code></td><td>Shared password for this demo UI</td><td>Create a long, unique value yourself</td></tr>
   </tbody></table></div>
-  <h3>4C. Start Streamlit</h3>
+  <h3>3C. Start Streamlit</h3>
   <div class="codebox"><button class="copy" type="button" onclick="copyCode(this)">Copy</button><pre>python -m streamlit run app.py</pre></div>
   <p>Open the local address Streamlit prints, usually <code>http://localhost:8501</code>, and sign in with <code>APP_PASSWORD</code>. Stop the server with <kbd>Ctrl</kbd>+<kbd>C</kbd>. Local SQLite is created at <code>data/invoices.db</code>.</p>
 </section>
@@ -103,31 +102,30 @@ git commit -m "Describe your change"
 git push origin main</pre></div>
   <p><code>.gitignore</code> excludes <code>.env</code>, local databases, <code>.venv</code>, and the generated ZIP. Keep secrets out of commits. The <code>.env.example</code> file contains placeholders only.</p>
 </section>
-<section class="section" id="render">
-  <h2>6. Deploy the Streamlit app on Render</h2>
-  <div class="step"><div class="num">1</div><div><b>Create Render PostgreSQL</b><p>Create a database, choose a region, and copy its <b>Internal Database URL</b>. Use the same region for the web service. Do not rely on local SQLite for cloud persistence.</p><a href="https://render.com/docs/postgresql-creating-connecting" target="_blank" rel="noreferrer">Render PostgreSQL connection guide</a></div></div>
-  <div class="step"><div class="num">2</div><div><b>Create a Web Service</b><p>Connect the GitHub repository <code>prasadt26/AI_Invoice_Processing</code> and select Python.</p><p><b>Build command</b></p><div class="codebox"><button class="copy" type="button" onclick="copyCode(this)">Copy</button><pre>pip install -r requirements.txt</pre></div><p><b>Start command</b></p><div class="codebox"><button class="copy" type="button" onclick="copyCode(this)">Copy</button><pre>streamlit run app.py --server.address 0.0.0.0 --server.port $PORT --server.headless true</pre></div><a href="https://render.com/docs/web-services" target="_blank" rel="noreferrer">Render Web Services reference</a></div></div>
-  <div class="step"><div class="num">3</div><div><b>Add environment variables to the Streamlit service</b>
-    <div class="tablewrap"><table><thead><tr><th>Variable</th><th>Value</th></tr></thead><tbody>
-      <tr><td><code>GEMINI_API_KEY</code></td><td>Your secret Gemini API key</td></tr>
-      <tr><td><code>GEMINI_MODEL</code></td><td><code>gemini-4-hydrogen</code> (or another model supported by your API project)</td></tr>
-      <tr><td><code>APP_PASSWORD</code></td><td>A strong shared demo password</td></tr>
-      <tr><td><code>DATABASE_URL</code></td><td>Render PostgreSQL Internal Database URL</td></tr>
-      <tr><td><code>APP_TIMEZONE</code></td><td>Optional; default <code>Asia/Kolkata</code></td></tr>
-      <tr><td><code>APPROVAL_MANAGER_LIMIT_INR</code> / <code>APPROVAL_FINANCE_LIMIT_INR</code></td><td>Optional demo thresholds; defaults 10000 / 50000</td></tr>
-    </tbody></table></div>
-  </div></div>
-  <div class="step"><div class="num">4</div><div><b>Deploy and verify</b><p>Open the generated Render URL, sign in, upload a synthetic invoice, and confirm it remains after a service restart. The database columns are upgraded on startup.</p></div></div>
+
+<section class="section" id="streamlit-cloud">
+  <h2>6. Deploy on Streamlit Community Cloud</h2>
+  <div class="step"><div class="num">1</div><div><b>Push the updated project to GitHub</b><p>Community Cloud deploys from GitHub. Use repository <code>prasadt26/AI_Invoice_Processing</code>, branch <code>main</code>, and ensure this updated Downloads copy is pushed first.</p></div></div>
+  <div class="step"><div class="num">2</div><div><b>Create the app</b><p>Sign in to Streamlit Community Cloud with GitHub, authorize repository access, choose <b>Create app</b>, then select the repository, branch <code>main</code>, and main file path <code>app.py</code>. In Advanced settings select Python 3.12 (or another compatible version shown).</p><p>Dependencies install from <code>requirements.txt</code>; Streamlit Community Cloud launches the app for you.</p></div></div>
+  <div class="step"><div class="num">3</div><div><b>Add Streamlit Secrets</b><p>In the app's Secrets panel, paste TOML like this and replace placeholders. This version uses SQLite only.</p><div class="codebox"><button class="copy" type="button" onclick="copyCode(this)">Copy</button><pre>GEMINI_API_KEY = "paste-your-Gemini-key"
+GEMINI_MODEL = "gemini-4-hydrogen"
+APP_PASSWORD = "choose-a-strong-shared-demo-password"
+APP_TIMEZONE = "Asia/Kolkata"
+APPROVAL_MANAGER_LIMIT_INR = "10000"
+APPROVAL_FINANCE_LIMIT_INR = "50000"</pre></div></div></div>
+  <div class="step"><div class="num">4</div><div><b>Deploy and test</b><p>Click Deploy, wait for dependencies to install, open the generated URL, and sign in using <code>APP_PASSWORD</code>. Use only synthetic documents.</p></div></div>
+  <div class="callout warn"><b>SQLite persistence warning:</b> the app writes to <code>data/invoices.db</code>. Streamlit Community Cloud does not guarantee persistence for files written by an app; the database may reset after restart/rebuild. This SQLite-only version is for temporary workshop data, not records you need to retain.</div>
+  <p class="small">The app uses environment variables locally and Streamlit Secrets on Community Cloud.</p>
 </section>
 <section class="section" id="verify">
   <h2>7. End-to-end checklist</h2>
   <ul class="checklist">
     <li><input type="checkbox" id="v1"><label for="v1">Streamlit opens locally and accepts the configured <code>APP_PASSWORD</code>.</label></li>
-    <li><input type="checkbox" id="v2"><label for="v2">Gemini key is only in <code>.env</code> locally or Render Environment in cloud.</label></li>
+    <li><input type="checkbox" id="v2"><label for="v2">Gemini key is only in local <code>.env</code> or Community Cloud Secrets.</label></li>
     <li><input type="checkbox" id="v3"><label for="v3">A synthetic text PDF extracts, shows for review, and saves.</label></li>
     <li><input type="checkbox" id="v4"><label for="v4">A synthetic scanned PDF or image can use Gemini OCR; the method appears in the invoice record.</label></li>
     <li><input type="checkbox" id="v5"><label for="v5">Approval, payment status, audit trail, and Excel export work.</label></li>
-    <li><input type="checkbox" id="v6"><label for="v6">Render uses PostgreSQL and the record survives a restart.</label></li>
+    <li><input type="checkbox" id="v6"><label for="v6">The Streamlit Cloud app deploys and signs in. Remember that SQLite records are temporary.</label></li>
   </ul>
   <p>Mocked tests (no live Gemini credentials needed):</p>
   <div class="codebox"><button class="copy" type="button" onclick="copyCode(this)">Copy</button><pre>python -m unittest discover -s tests -v
@@ -135,9 +133,9 @@ python -m compileall -q app.py db.py services.py tests</pre></div>
 </section>
 <section class="section" id="troubleshoot">
   <h2>8. Troubleshooting</h2>
-  <h3>Streamlit says incorrect password</h3><p>Use the <code>APP_PASSWORD</code> in the local project-root <code>.env</code>. For Render, use the Render service Environment variable. It is case-sensitive and is not your GitHub password. Restart Streamlit after changing local <code>.env</code>; save/redeploy after changing Render Environment.</p>
+  <h3>Streamlit says incorrect password</h3><p>Use the <code>APP_PASSWORD</code> from local <code>.env</code> or the Community Cloud Secrets panel. It is case-sensitive and is not your GitHub password. Restart locally or reboot the cloud app after changing it.</p>
   <h3>Gemini returns 503 / service unavailable</h3><p>This is provider-side model capacity, not a password error. Wait briefly, then retry once. If it persists, set <code>GEMINI_MODEL</code> to another model available to your API project, restart/redeploy, and review current model availability/usage. The project default is <code>gemini-4-hydrogen</code>; a model change cannot guarantee availability during an outage.</p>
-  <h3>Invoice rows disappear on Render restart</h3><p>Set <code>DATABASE_URL</code> to Render PostgreSQL's Internal Database URL. SQLite's local file is for development; an ephemeral web-service filesystem is not durable storage.</p>
+  <h3>Invoice rows disappear on Streamlit Cloud</h3><p>This SQLite-only demo stores rows in <code>data/invoices.db</code>; Community Cloud file storage is not guaranteed to persist. Treat rows as disposable synthetic workshop data.</p>
   <h3>Scanned PDF or image upload fails</h3><p>Keep uploads under 10 MB and PDFs under 30 pages. Confirm the Gemini key/model are configured and use a model that supports the document/image input path. Scanned/image files are sent to Gemini; continue using synthetic documents.</p>
 </section>
 <section class="section" id="security">
@@ -150,7 +148,7 @@ python -m compileall -q app.py db.py services.py tests</pre></div>
     <li>Approver names are typed labels, not verified users. No multi-user role access, natural-language SQL, LangGraph agent, vector database, or automatic payments are enabled.</li>
     <li>GSTIN validation is a basic format check only. Approval thresholds are teaching examples, not legal/accounting policy.</li>
   </ul>
-  <p class="small">Official references: <a href="https://ai.google.dev/gemini-api/docs/get-started" target="_blank" rel="noreferrer">Gemini API setup</a> · <a href="https://ai.google.dev/gemini-api/docs/document-processing" target="_blank" rel="noreferrer">Gemini document input</a> · · · <a href="https://render.com/docs/web-services" target="_blank" rel="noreferrer">Render Web Services</a> · <a href="https://render.com/docs/postgresql-creating-connecting" target="_blank" rel="noreferrer">Render PostgreSQL</a>.</p>
+  <p class="small">Official references: <a href="https://ai.google.dev/gemini-api/docs/get-started" target="_blank" rel="noreferrer">Gemini API setup</a> | <a href="https://ai.google.dev/gemini-api/docs/document-processing" target="_blank" rel="noreferrer">Gemini document input</a> | <a href="https://docs.streamlit.io/deploy/streamlit-community-cloud/deploy-your-app" target="_blank" rel="noreferrer">Streamlit Community Cloud deployment</a> | <a href="https://docs.streamlit.io/deploy/streamlit-community-cloud/deploy-your-app/secrets-management" target="_blank" rel="noreferrer">Streamlit Secrets</a>.</p>
 </section>
 </main>
 </div>

@@ -1,130 +1,99 @@
 # AI Invoice Processing & Finance Operations Assistant
 
-A workshop-ready Streamlit application for Gemini-powered invoice extraction, human review, approval tracking, finance dashboards, audit history, and Excel/CSV reporting.
+A workshop-friendly Streamlit app for Gemini invoice extraction, image/PDF OCR-style processing, human review, approval tracking, payment status, audit history, finance dashboards, and Excel/CSV exports.
 
-> **Use synthetic invoices only.** Invoice text or document images are sent to Gemini. The app stores structured fields, approval/payment states, and audit history. It does not save original PDF/image bytes or raw extracted text. This is a teaching demo, not accounting/tax advice or a production multi-tenant finance system.
+> **Use synthetic invoices only.** Invoice text or images are sent to Gemini. The app saves structured invoice fields and audit history, not original PDFs/images or extracted raw text. This is a teaching demo, not a production accounting/tax system or multi-user finance platform.
 
 ## Features
 
-- **PDF and image intake:** text PDFs use local text extraction; scanned PDFs and PNG/JPEG invoices are sent to Gemini for document/image OCR-style extraction.
-- **Review before save:** correct vendor, GSTIN, invoice numbers, dates, currency, totals, and line items.
-- **Validation:** required fields, basic GSTIN format check, date consistency, negative totals, and subtotal/tax arithmetic. GSTIN is not checked against the GST portal.
-- **Duplicates:** exact file hash and normalized vendor + invoice number.
-- **Human approval queue:** pending/approved/rejected decisions with reviewer notes and audit records.
-- **Manual payment status:** mark unpaid/paid; no payment is initiated.
-- **Operations dashboard:** totals by currency, approval counts, unpaid balances, overdue invoices, and invoices due in seven days.
-- **Audit trail:** records invoice creation, approval decisions, payment-state changes, and deletion.
-- **Exports:** Excel workbook with invoice and summary sheets, plus CSV.
-- **Invoice Q&A:** grounded on selected invoice(s); up to 50 latest records for all-invoice scope.
-- **Access gate:** one shared `APP_PASSWORD`; not per-user identity or role-based access control.
+- Text-layer PDF extraction and Gemini document processing for scanned PDFs and PNG/JPEG invoices.
+- Editable review of vendor, GSTIN, invoice number, dates, currency, amounts, and line items.
+- Validation for missing fields, basic GSTIN format, dates, negative totals, and subtotal/tax arithmetic.
+- Duplicate detection by file hash and normalized vendor + invoice number.
+- Human approval queue, audit trail, and manual paid/unpaid tracking; no payment is initiated.
+- Dashboard for totals by currency, approvals, unpaid balances, overdue invoices, and upcoming due dates.
+- Excel workbook and CSV export; invoice Q&A grounded on selected records.
+- SQLite-only storage to keep the three-hour workshop simple.
 
-INR approval suggestions default to under ₹10,000 → Manager, ₹10,000–₹50,000 → Finance manager, and above ₹50,000 → Admin. Change `APPROVAL_MANAGER_LIMIT_INR` and `APPROVAL_FINANCE_LIMIT_INR` for your teaching example. These are demo thresholds, not universal rules.
+INR approval lanes are demo suggestions only: below ₹10,000 → Manager; ₹10,000–₹50,000 → Finance manager; above ₹50,000 → Admin. GSTIN checking is format-only, not portal verification or tax advice.
 
-## Full setup guide
+## Full visual setup guide
 
-Open **`PROJECT_SETUP_GUIDE.html`** from this folder in a browser for the detailed visual walkthrough covering the Gemini key, local setup, app usage, GitHub, Render, verification, and troubleshooting.
+Open `PROJECT_SETUP_GUIDE.html` in a browser. It covers Gemini API key setup, local development, GitHub, Streamlit Community Cloud, secrets, verification, and troubleshooting.
 
 ## Run locally (Windows PowerShell)
 
 1. Install Python 3.11 or newer.
-2. Create and activate a virtual environment:
+2. In PowerShell, create a virtual environment and install packages:
 
    ```powershell
+   cd "C:\Users\PrasadThipparthi\Downloads\AI_Invoice_Processing"
    py -3 -m venv .venv
    .\.venv\Scripts\Activate.ps1
-   ```
-
-3. Install dependencies:
-
-   ```powershell
    python -m pip install -r requirements.txt
    ```
 
-4. Create `.env` only if it does not already exist, then edit it. This avoids overwriting a key/password already configured:
+3. Create `.env` only if it does not exist; then edit it. This does not overwrite an existing key/password:
 
    ```powershell
    if (-not (Test-Path .env)) { Copy-Item .env.example .env }
    notepad .env
    ```
 
-   Set `GEMINI_API_KEY`, a unique `APP_PASSWORD`, and optionally `GEMINI_MODEL`. Project default: `gemini-4-hydrogen`. Never commit `.env` or put credentials in source code.
-
-5. Start Streamlit:
+   Set `GEMINI_API_KEY`, `GEMINI_MODEL=gemini-4-hydrogen`, and a unique `APP_PASSWORD`.
+4. Start Streamlit:
 
    ```powershell
    python -m streamlit run app.py
    ```
 
-6. Open the local address Streamlit prints (normally `http://localhost:8501`) and sign in with `APP_PASSWORD`.
+5. Open the local URL printed by Streamlit (normally `http://localhost:8501`) and sign in with `APP_PASSWORD`.
 
-Local SQLite is created at `data/invoices.db`. Existing local databases are upgraded in place with the added invoice columns. Keep backups before experimenting with any non-demo database.
+SQLite is stored at `data/invoices.db`. Back up demo records you need before changing or replacing files.
 
-## Deploy on Render
+## Deploy on Streamlit Community Cloud
 
-### 1. Push to GitHub
+The app reads configuration from local `.env`, process environment variables, or Streamlit Community Cloud Secrets. The Cloud app must be deployed from a GitHub repository.
 
-The current project source is in `prasadt26/AI_Invoice_Processing` on `main`. `.gitignore` excludes `.env`, `.venv`, local database files, and the generated ZIP.
+1. Push the latest project files to your GitHub repository and branch.
+2. Sign in to Streamlit Community Cloud with GitHub and authorize access to the repository.
+3. Choose **Create app** and select your repository, branch `main`, and main file path `app.py`.
+4. In **Advanced settings**, choose Python 3.12 (or another compatible option).
+5. In the app's **Secrets** panel, paste TOML like this, replacing all placeholders:
 
-### 2. Create Render PostgreSQL
+   ```toml
+   GEMINI_API_KEY = "paste-your-Gemini-key"
+   GEMINI_MODEL = "gemini-4-hydrogen"
+   APP_PASSWORD = "choose-a-strong-shared-demo-password"
+   APP_TIMEZONE = "Asia/Kolkata"
+   APPROVAL_MANAGER_LIMIT_INR = "10000"
+   APPROVAL_FINANCE_LIMIT_INR = "50000"
+   ```
 
-1. Create a PostgreSQL database in Render.
-2. Choose the same region for PostgreSQL and the web service.
-3. Copy its **Internal Database URL** for `DATABASE_URL`.
+   Keep the key/password in Streamlit Secrets, not GitHub. The app reads secrets through `st.secrets` on Community Cloud; database storage is SQLite-only.
+6. Click **Deploy**, wait for dependencies to install, open the generated app URL, and sign in with `APP_PASSWORD`.
 
-### 3. Create a Web Service
+### SQLite on Community Cloud: important
 
-Connect the GitHub repository and use:
+The app writes invoices to `data/invoices.db`. Streamlit Community Cloud does not guarantee local file persistence, so that file may be reset after an app restart, rebuild, or platform lifecycle event. This deployment is for a workshop/demo with synthetic, disposable data. It is not suitable for records that must be retained.
 
-**Build command**
-```text
-pip install -r requirements.txt
-```
+## GitHub sync
 
-**Start command**
-```text
-streamlit run app.py --server.address 0.0.0.0 --server.port $PORT --server.headless true
-```
+This Downloads folder is the working copy. Streamlit Community Cloud deploys from GitHub, so push the latest project version before creating/updating the Cloud app. Never commit `.env`, local database files, or real invoices; `.gitignore` excludes them.
 
-### 4. Add Render environment variables
+## Troubleshooting
 
-- `GEMINI_API_KEY` — secret Gemini API key
-- `GEMINI_MODEL` — optional; project default is `gemini-4-hydrogen`
-- `APP_PASSWORD` — strong shared password
-- `DATABASE_URL` — Render PostgreSQL Internal Database URL
-- `APP_TIMEZONE` — optional; default `Asia/Kolkata`
-- `APPROVAL_MANAGER_LIMIT_INR` — optional; default `10000`
-- `APPROVAL_FINANCE_LIMIT_INR` — optional; default `50000`
-
-Deploy, sign in, test with synthetic data, and verify a saved invoice remains after restart. The app uses PostgreSQL when `DATABASE_URL` is set; local SQLite on an ephemeral filesystem is not cloud persistence.
-
-Check Render's current free-plan and database retention limits before a workshop. Use a paid database for data you need to retain.
-
-## Three-hour workshop plan
-
-| Minutes | Activity |
-| --- | --- |
-| 00–15 | Architecture, keys, and privacy |
-| 15–40 | PDF/image intake and Gemini OCR |
-| 40–60 | Structured extraction, GSTIN format, and validation |
-| 60–80 | PostgreSQL and duplicate detection |
-| 80–90 | Break |
-| 90–110 | Approval queue and audit trail |
-| 110–130 | Due-date dashboard and Excel/CSV reports |
-| 130–150 | Invoice Q&A and report review |
-| 150–170 | Render deployment |
-| 170–180 | End-to-end test and extension discussion |
-
-Prepare Gemini, GitHub, and Render accounts before class.
+- **Incorrect password:** use the exact `APP_PASSWORD` from local `.env` or Community Cloud Secrets; it is case-sensitive. Restart locally or reboot the Cloud app after changing it.
+- **Gemini 503:** temporary model-capacity issue; wait and retry later. If needed, set `GEMINI_MODEL` to another model available to your API project.
+- **Gemini authentication error:** verify the API key in the correct place and remove extra whitespace.
+- **Missing module during deploy:** check `requirements.txt`, push the change, then redeploy.
+- **Invoices disappear:** SQLite on Community Cloud is temporary; this is expected in the simplified SQLite-only setup.
 
 ## Tests
 
 ```powershell
 python -m unittest discover -s tests -v
-python -m compileall -q app.py db.py services.py tests
+python -m compileall -q app.py config.py db.py services.py tests
 ```
 
-Tests use mocked Gemini calls and do not require live API credentials.
-
-## Deliberate extension points
-
-LangGraph agents, vector search/RAG, multi-user role-based authentication, FastAPI, and natural-language SQL are not in the core workshop scope. Add them only after defining access controls and read-only tools. No automatic payments are implemented.
+Tests mock Gemini calls and do not need a live API key.

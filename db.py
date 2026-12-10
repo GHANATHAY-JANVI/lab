@@ -1,33 +1,23 @@
 """Database configuration, models, and small in-place schema migrations."""
 from __future__ import annotations
 
-import os
 from datetime import date, datetime, timezone
 from decimal import Decimal
 from pathlib import Path
 
 from sqlalchemy import Date, DateTime, Integer, JSON, Numeric, String, Text, UniqueConstraint, create_engine, inspect, text
-from sqlalchemy.engine import Engine, make_url
+from sqlalchemy.engine import Engine
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, sessionmaker
 
 
-def _database_url() -> str:
-    url = os.getenv("DATABASE_URL", "sqlite:///./data/invoices.db").strip()
-    if url.startswith("postgres://"):
-        url = "postgresql+psycopg://" + url[len("postgres://") :]
-    elif url.startswith("postgresql://"):
-        url = "postgresql+psycopg://" + url[len("postgresql://") :]
-    parsed = make_url(url)
-    if parsed.get_backend_name() == "sqlite" and parsed.database not in (None, ":memory:"):
-        Path(parsed.database).expanduser().parent.mkdir(parents=True, exist_ok=True)
-    return url
 
-
-DATABASE_URL = _database_url()
-_engine_options: dict = {"pool_pre_ping": True}
-if DATABASE_URL.startswith("sqlite"):
-    _engine_options["connect_args"] = {"check_same_thread": False}
-engine = create_engine(DATABASE_URL, **_engine_options)
+DATABASE_PATH = Path("data/invoices.db")
+DATABASE_PATH.parent.mkdir(parents=True, exist_ok=True)
+engine = create_engine(
+    "sqlite:///./data/invoices.db",
+    connect_args={"check_same_thread": False},
+    pool_pre_ping=True,
+)
 SessionLocal = sessionmaker(bind=engine, autoflush=False, expire_on_commit=False)
 
 
@@ -81,7 +71,7 @@ class AuditLog(Base):
     )
 
 
-# create_all does not add columns to an already-existing SQLite/Postgres table.
+# create_all does not add columns to an already-existing SQLite table.
 # Keep this small migration list compatible with both supported backends.
 _INVOICE_MIGRATIONS = {
     "extraction_method": "VARCHAR(80) NOT NULL DEFAULT 'Text extraction'",
